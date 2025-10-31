@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/TT - automat.iml" filepath="$PROJECT_DIR$/.idea/TT - automat.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/tt-automat.iml" filepath="$PROJECT_DIR$/.idea/tt-automat.iml" />
     </modules>
   </component>
 </project>

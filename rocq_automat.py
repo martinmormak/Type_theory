@@ -72,7 +72,7 @@ def process_student(studentDir: Path, testFileSource: Path):
     # test.v
     test_v = studentDir / "test.v"
     with open(test_v, "w", encoding="utf-8") as f:
-        f.write("From TT Require Export student.\n\n")
+        f.write("From TT Require Import zadanie4.\n\n")
         f.write(testFileSource.read_text(encoding="utf-8"))
 
     # Makefile

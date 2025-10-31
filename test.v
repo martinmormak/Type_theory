@@ -9,7 +9,7 @@ Local Open Scope nat_scope.
 Local Open Scope list_scope.
 
 (* ===== import testovaneho suboru ===== *)
-From TT Require Import z4.
+From TT Require Import zadanie4.
 
 Parameter MISSING: Type.
 

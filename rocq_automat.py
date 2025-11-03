@@ -30,7 +30,7 @@ def unzipFolder(zipPath: Path):
 
 def runCommand(cmd, cwd):
     try:
-        result = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True, timeout=120)
+        result = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True, timeout=1200)
         return result.stdout + result.stderr
     except subprocess.TimeoutExpired as e:
         return (e.stdout or "") + "\nTIMEOUT\n" + (e.stderr or "")

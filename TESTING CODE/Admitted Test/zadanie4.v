@@ -28,8 +28,7 @@ Proof.
   intros p H1 H2 H3.
   apply H2.              
   apply H1.              
-  assumption.            
-Qed.
+Admitted.
 
 
 Theorem l_app_nil : forall l :list nat, l++[]=l.

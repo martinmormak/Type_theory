@@ -29,7 +29,7 @@ Local Open Scope list_scope.
     apply H2.
     apply H1.
     assumption.
-  Qed.
+  Admitted.
   
   (*Z predchadzajuceho zadania*)
   Fixpoint rev l:list nat :=
@@ -63,7 +63,7 @@ Local Open Scope list_scope.
   intros. induction l.
   - reflexivity.
   - simpl. rewrite IHl. reflexivity.
-  Qed.
+  Admitted.
   
   Theorem app_assoc: forall l1 l2 l3, 
                       (l1++l2)++l3 = l1++(l2++l3).
@@ -73,7 +73,7 @@ Local Open Scope list_scope.
   induction l1.
   - simpl. reflexivity.
   - simpl. rewrite IHl1. reflexivity.
-  Qed.
+  Admitted.
   
   Lemma rev_app_distr : forall (l1 l2 : list nat),
     rev (l1 ++ l2) = (rev l2) ++ (rev l1).
@@ -85,7 +85,7 @@ Local Open Scope list_scope.
       rewrite IH.
       rewrite app_assoc.
       reflexivity.
-  Qed.
+  Admitted.
   
   Theorem rev_rev_l: forall l, rev (rev l) = l.
   Proof.
@@ -94,7 +94,7 @@ Local Open Scope list_scope.
   - simpl. reflexivity.
   - simpl. rewrite rev_app_distr. 
     rewrite IHl. simpl. reflexivity.
-  Qed.
+  Admitted.
   
   (** Úloha 2 ★  
       Dokážte, že ak `l = rev l'`, potom aj `l' = rev l`. *)
@@ -105,7 +105,7 @@ Local Open Scope list_scope.
     rewrite H.
     rewrite rev_rev_l.
     reflexivity.
-  Qed.
+  Admitted.
   
   (** Úloha 3 ★  
       Dokážte, že z dvoch rovností zoznamov vyplýva `x = y`. *)
@@ -121,7 +121,7 @@ Local Open Scope list_scope.
     rewrite H5.
     rewrite <- H3.
     reflexivity.
-  Qed.
+  Admitted.
   
   (** Úloha 4 ★  
       Dokážte, že zoznam `x :: y :: l` sa nemôže rovnať prázdnemu zoznamu. *)
@@ -133,7 +133,7 @@ Local Open Scope list_scope.
     intros X x y z l j H.
     (* rovnosť konstanta vs cons je nemožná *)
     discriminate H.
-  Qed.
+  Admitted.
   
   (** Úloha 5 ★  
       Dokážte, že ak `n =? m = true`, potom `n = m`. *)
@@ -181,7 +181,7 @@ Local Open Scope list_scope.
       apply IHn in H.
       rewrite H.
       reflexivity.  (*Rovnosť so sebou samým*)
-  Qed.
+  Admitted.
   
   Print nth_error.
   
@@ -206,7 +206,7 @@ Local Open Scope list_scope.
         injection H as H.
         rewrite H.
         reflexivity.
-  Qed.
+  Admitted.
   
   (** Úloha 8 ★  
       Dokážte, že pre ľubovoľnú booleovskú funkciu `f` platí `f (f (f b)) = f b`. *)
@@ -221,7 +221,7 @@ Local Open Scope list_scope.
     simpl;
     repeat (rewrite Ft || rewrite Ff); (*in loop apply one of rewrite*)
     reflexivity.
-  Qed.
+  Admitted.
   
   (** Úloha 9 ★  
       Dokážte symetriu `eqb`: `(n =? m) = (m =? n)`. *)
@@ -240,7 +240,7 @@ Local Open Scope list_scope.
         reflexivity.
       + simpl.
         apply IH.
-  Qed.
+  Admitted.
   
   (** Úloha 10 ★  
       Dokážte tranzitivitu `eqb`: ak `n =? m = true` a `m =? p = true`,
@@ -267,7 +267,7 @@ Local Open Scope list_scope.
       discriminate H2.
     - simpl.
       apply IHn.
-  Qed.
+  Admitted.
   
   (** Úloha 11 ★  
       Dokážte, že ak `filter test l = x :: lf`, tak `test x = true`. *)
@@ -289,7 +289,7 @@ Local Open Scope list_scope.
         assumption.
       + apply IH with (lf := lf) in H.
         assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 12 ★  
       Dokážte, že ak `n + m = 0`, potom `n = 0` a `m = 0`. *)
@@ -305,7 +305,7 @@ Local Open Scope list_scope.
         reflexivity.
     - simpl in H.
       discriminate H.
-  Qed.
+  Admitted.
   
   (** Úloha 13 ★  
       Dokážte komutatívnosť konjunkcie: `P /\ Q -> Q /\ P`. *)
@@ -314,7 +314,7 @@ Local Open Scope list_scope.
   Proof. 
     intros P Q [HP HQ].
     split; assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 14 ★  
       Dokážte asociativitu konjunkcie: `P /\ (Q /\ R) -> (P /\ Q) /\ R`. *)
@@ -325,7 +325,7 @@ Local Open Scope list_scope.
     split.
     - split; assumption.
     - assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 15 ★  
       Dokážte, že ak `n * m = 0`, potom `n = 0 \/ m = 0`. *)
@@ -342,7 +342,7 @@ Local Open Scope list_scope.
         reflexivity.
       + simpl in H.
         discriminate H.
-  Qed.
+  Admitted.
   
   (** Úloha 16 ★  
       Dokážte komutatívnosť disjunkcie: `P \/ Q -> Q \/ P`. *)
@@ -354,7 +354,7 @@ Local Open Scope list_scope.
       assumption.
     - left.
       assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 17 ★  
       Dokážte kontrapozíciu: `(P -> Q) -> (~Q -> ~P)`. *)
@@ -365,7 +365,7 @@ Local Open Scope list_scope.
     apply HNQ.
     apply HPQ.
     assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 18 ★  
       Dokážte, že nemožno mať `P` aj `~P` zároveň: `~ (P /\ ~P)`. *)
@@ -375,7 +375,7 @@ Local Open Scope list_scope.
     intros P [HP HNP].
     apply HNP.
     assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 19 ★  
       Dokážte De Morganov zákon: `~ (P \/ Q) -> ~P /\ ~Q`. *)
@@ -392,7 +392,7 @@ Local Open Scope list_scope.
       apply H.
       right.
       assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 20 ★  
       Dokážte, že neplatí `forall n, S (pred n) = n`. *)
@@ -403,7 +403,7 @@ Local Open Scope list_scope.
     specialize (H 0).
     simpl in H.
     discriminate H.
-  Qed.
+  Admitted.
   
   (** Úloha 21 ★  
       Dokážte, že prázdny zoznam nie je tvaru `x :: xs`. *)
@@ -411,7 +411,7 @@ Local Open Scope list_scope.
   Proof. 
     intros S s xs H.
     discriminate H.
-  Qed.
+  Admitted.
   
   (** Úloha 22 ★  
       Dokážte, že ekvivalencia je reflexívna: `P <-> P`. *)
@@ -420,7 +420,7 @@ Local Open Scope list_scope.
   Proof. 
     intro P.
     split; intro H; assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 23 ★  
       Dokážte tranzitivitu ekvivalencie:  
@@ -436,7 +436,7 @@ Local Open Scope list_scope.
     - apply H1'.
       apply H2'.
       assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 24 ★  
       Dokážte distribučný zákon: `P \/ (Q /\ R) <-> (P \/ Q) /\ (P \/ R)`. *)
@@ -462,7 +462,7 @@ Local Open Scope list_scope.
       + right;
         split;
         assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 25 ★  
       Dokážte, že ak `P x` platí pre všetky `x`, tak neexistuje `x`, pre ktorý `~P x`. *)
@@ -472,7 +472,7 @@ Local Open Scope list_scope.
      intros X P H1 [x H2]. 
      apply H2.
      apply H1.
-  Qed.
+  Admitted.
   
   (** Úloha 26 ★  
       Dokážte, že existencia disjunkcie sa rozdeľuje:  
@@ -496,7 +496,7 @@ Local Open Scope list_scope.
       + exists x.
         right.
         assumption.
-  Qed.
+  Admitted.
   
   (** Úloha 27 ★  
       Dokážte, že ak `n <=? m = true`, potom existuje `x` s `m = n + x`. *)
@@ -520,7 +520,7 @@ Local Open Scope list_scope.
         simpl.
         rewrite Hx.
         reflexivity.
-  Qed.
+  Admitted.
   
   Theorem plus_n_O : forall n : nat,
     n = n + 0.
@@ -531,7 +531,7 @@ Local Open Scope list_scope.
     - simpl.
       rewrite <- IH.  (*Nahradenie ale v opacnom smere prava strana sa prepise za ľavú*)
       reflexivity.  (*Rovnosť so sebou samým*)
-  Qed.
+  Admitted.
   
   Theorem leb_refl : forall n:nat,
     (n <=? n) = true.
@@ -542,7 +542,7 @@ Local Open Scope list_scope.
     - simpl.
       rewrite IH. (*Indukčný krok*)
       reflexivity.  (*Rovnosť so sebou samým*)
-  Qed.
+  Admitted.
   
   Lemma n_le_n_O : forall n, (n <=? n + 0) = true.
   Proof.
@@ -550,7 +550,7 @@ Local Open Scope list_scope.
     rewrite <- plus_n_O.
     rewrite leb_refl.
     reflexivity.  (*Rovnosť so sebou samým*)
-  Qed.
+  Admitted.
   
   Lemma n_le_n_S_x : forall n x, (n <=? n + S x) = true.
   Proof.
@@ -561,7 +561,7 @@ Local Open Scope list_scope.
     - simpl.
       rewrite IH.
       reflexivity.  (*Rovnosť so sebou samým*)
-  Qed.
+  Admitted.
   
   (** Úloha 28 ★  
       Dokážte, že ak `m = n + x` pre nejaké `x`, potom `n <=? m = true`. *)
@@ -578,6 +578,6 @@ Local Open Scope list_scope.
         reflexivity.
       + rewrite n_le_n_S_x.
         reflexivity.
-  Qed.
+  Admitted.
   
   

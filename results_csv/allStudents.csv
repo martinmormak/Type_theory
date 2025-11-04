@@ -1,5 +1,5 @@
 Student,silly_ex,rev_exercise1,injection_ex3,discriminate_ex3,eqb_true,plus_n_n_injective,nth_error_after_last,bool_fn_applied_thrice,eqb_sym,eqb_trans,filter_exercise,plus_is_O,and_commut,and_assoc,mult_is_O,or_commut,contrapositive,not_both_true_and_false,de_morgan_not_or,not_S_pred_n,nil_is_not_cons,iff_refl,iff_trans,or_distributes_over_and,dist_not_exists,dist_exists_or,leb_plus_exists,plus_exists_leb,Total
-Juraj Molčan,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-Martin Mormák,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,28
-Molcan Mormak,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,28
-Molčan STDLIB,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Admitted Test,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Juraj Molčan,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,28
+Martin Mormák,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Mutiple Admitted,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

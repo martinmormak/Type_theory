@@ -22,8 +22,7 @@ Module STLCArith.
 
 Inductive ty : Type :=
   | Ty_Arrow : ty -> ty -> ty
-  | Ty_Nat  : ty
-  | Ty_Bool  : ty.
+  | Ty_Nat  : ty.
 
 (** K termom pridáme konštanty prirodzených čísel, spolu s
     funkciami successor, predecessor, násobenie a testovaním nulovosti. *)
@@ -36,10 +35,7 @@ Inductive tm : Type :=
   | tm_succ : tm -> tm
   | tm_pred : tm -> tm
   | tm_mult : tm -> tm -> tm
-  | tm_if0 : tm -> tm -> tm -> tm
-  | tm_true : tm
-  | tm_false : tm
-  | tm_if : tm -> tm -> tm -> tm.
+  | tm_if0 : tm -> tm -> tm -> tm.
 
 (* ================================================================= *)
 (** * STLC rozšírený o aritmetiku *)
@@ -145,38 +141,22 @@ Uistite sa, že Rocq akceptuje celý súbor pred odovzdaním.
 (** ----------------------------------------------- **)
 (** Úloha 1 ★ Doplnte definíciu substitúcie. *)
 
-Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
-  match t with
-  | tm_var y => if String.eqb x y then s else tm_var y
-  | tm_app t1 t2 => tm_app (subst x s t1) (subst x s t2)
-  | tm_abs y T t1 =>
-      if String.eqb x y then tm_abs y T t1 else tm_abs y T (subst x s t1)
-  | tm_const n => tm_const n
-  | tm_succ t1 => tm_succ (subst x s t1)
-  | tm_pred t1 => tm_pred (subst x s t1)
-  | tm_mult t1 t2 => tm_mult (subst x s t1) (subst x s t2)
-  | tm_if0 t1 t2 t3 => tm_if0 (subst x s t1) (subst x s t2) (subst x s t3)
-  | tm_true => tm_true
-  | tm_false => tm_false
-  | tm_if t1 t2 t3 => tm_if (subst x s t1) (subst x s t2) (subst x s t3)
-  end.
-(* NAHRADIŤ TENTO RIADOK S ":= vaša_definícia ." *)
-(*Admitted.*)
+Fixpoint subst (x : string) (s : tm) (t : tm) : tm
+(* NAHRADIŤ TENTO RIADOK S ":= vaša_definícia ." *). 
+Admitted.
 (** 
 Po definícii funkcie je potrebné odstrániť bodku na konci 
-a pridať nasledujúci riadok*)
+a pridať nasledujúci riadok
 
-(*where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).*)
+where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).
+*)
 
 (** ----------------------------------------------- **)
 (** Úloha 2 ★ Doplnte definíciu hodnoty. *)
 
 Inductive value : tm -> Prop :=
-  | v_abs : forall x T t, value (tm_abs x T t)
-  | v_nat : forall n, value (tm_const n)
-  | v_true : value tm_true
-  | v_false : value tm_false.
   (* FILL IN HERE *)
+.
 
 Hint Constructors value : core.
 
@@ -187,23 +167,6 @@ Reserved Notation "t '-->' t'" (at level 40).
 (** Úloha 3 ★ Doplnte definíciu štrukturálnej operačnej sémantiky . *)
 
 Inductive step : tm -> tm -> Prop :=
-  | ST_AppAbs : forall x T t12 v2, value v2 -> (tm_app (tm_abs x T t12) v2) --> (subst x v2 t12)
-  | ST_App1 : forall t1 t1' t2, t1 --> t1' -> tm_app t1 t2 --> tm_app t1' t2
-  | ST_App2 : forall v1 t2 t2', value v1 -> t2 --> t2' -> tm_app v1 t2 --> tm_app v1 t2'
-  | ST_Succ1 : forall t1 t1', t1 --> t1' -> tm_succ t1 --> tm_succ t1'
-  | ST_SuccNat : forall n, tm_succ (tm_const n) --> tm_const (S n)
-  | ST_Pred1 : forall t1 t1', t1 --> t1' -> tm_pred t1 --> tm_pred t1'
-  | ST_PredZero : tm_pred (tm_const 0) --> tm_const 0
-  | ST_PredSucc : forall n, tm_pred (tm_const (S n)) --> tm_const n
-  | ST_Mult1 : forall t1 t1' t2, t1 --> t1' -> tm_mult t1 t2 --> tm_mult t1' t2
-  | ST_Mult2 : forall v1 t2 t2', value v1 -> t2 --> t2' -> tm_mult v1 t2 --> tm_mult v1 t2'
-  | ST_MultNat : forall n1 n2, tm_mult (tm_const n1) (tm_const n2) --> tm_const (n1 * n2)
-  | ST_If01 : forall t1 t1' t2 t3, t1 --> t1' -> tm_if0 t1 t2 t3 --> tm_if0 t1' t2 t3
-  | ST_If0Zero : forall t2 t3, tm_if0 (tm_const 0) t2 t3 --> t2
-  | ST_If0Nonzero : forall n t2 t3, tm_if0 (tm_const (S n)) t2 t3 --> t3
-  | ST_If1 : forall t1 t1' t2 t3, t1 --> t1' -> tm_if t1 t2 t3 --> tm_if t1' t2 t3
-  | ST_IfTrue : forall t2 t3, tm_if tm_true t2 t3 --> t2
-  | ST_IfFalse : forall t2 t3, tm_if tm_false t2 t3 --> t3
   (* DOPLNIT *)
 where "t '-->' t'" := (step t t').
 
@@ -220,12 +183,7 @@ Hint Constructors step : core.
 (* Príklad *)
 Example Nat_step_example : exists t,
 <{(\x: Nat, \y: Nat, x * y ) $(3) $(2) }> -->* t.
-Proof.
-  exists (tm_const (3 * 2)).
-  eapply multi_tran.
-  - apply ST_App1. simpl.
-    apply ST_App1. simpl.
-Admitted.
+Proof.  Admitted.
 
 
 (* Typový systém *)
@@ -282,30 +240,6 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t1 \in T2 -> T1 }> ->
       <{ Gamma |-- t2 \in T2 }> ->
       <{ Gamma |-- t1 t2 \in T1 }>
-  | T_Const : forall Gamma n,
-      has_type Gamma (tm_const n) Ty_Nat
-  | T_Succ : forall Gamma t,
-      <{ Gamma |-- t \in Ty_Nat }> ->
-      has_type Gamma (tm_succ t) Ty_Nat
-  | T_Pred : forall Gamma t,
-      <{ Gamma |-- t \in Ty_Nat }> ->
-      has_type Gamma (tm_pred t) Ty_Nat
-  | T_Mult : forall Gamma t1 t2,
-      <{ Gamma |-- t1 \in Ty_Nat }> ->
-      <{ Gamma |-- t2 \in Ty_Nat }> ->
-      has_type Gamma (tm_mult t1 t2) Ty_Nat
-  | T_If0 : forall Gamma t1 t2 t3 T,
-      <{ Gamma |-- t1 \in Ty_Nat }> ->
-      <{ Gamma |-- t2 \in T }> ->
-      <{ Gamma |-- t3 \in T }> ->
-      has_type Gamma (tm_if0 t1 t2 t3) T
-  | T_True : forall Gamma, <{ Gamma |-- tm_true \in Ty_Bool }>
-  | T_False : forall Gamma, <{ Gamma |-- tm_false \in Ty_Bool }>
-  | T_If : forall Gamma t1 t2 t3 T,
-      <{ Gamma |-- t1 \in Ty_Bool }> ->
-      <{ Gamma |-- t2 \in T }> ->
-      <{ Gamma |-- t3 \in T }> ->
-      has_type Gamma (tm_if t1 t2 t3) T
 
 (** DOPLNIT *)
 
@@ -319,17 +253,7 @@ Hint Constructors has_type : core.
 Example Nat_typing_example :
    <{ empty |-- ( \x: Nat, \y: Nat, x * y ) $(3) $(2) \in Nat }>.
 Proof.
-  unfold empty.
-  eapply T_App.
-  - eapply T_App.
-    + eapply T_Abs.
-      eapply T_Abs.
-      eapply T_Mult;
-      eapply T_Var;
-      reflexivity.
-    + eapply T_Const.
-  - eapply T_Const.
-Qed.
+ Admitted.
 
 
 
@@ -344,14 +268,9 @@ Lemma weakening : forall Gamma Gamma' t T,
      <{ Gamma  |-- t \in T }> ->
      <{ Gamma' |-- t \in T }>.
 Proof. 
-  intros Gamma Gamma' t T Hinc Hty.
-  generalize dependent Gamma'.
-  induction Hty;
-  intros Gamma' Hinc;
-  eauto using has_type.
-  - eapply T_Abs.
-    specialize (Hinc x T1).
  Admitted.
+
+
 
 
 (** ----------------------------------------------- **)
@@ -364,18 +283,8 @@ Theorem preservation : forall t t' T,
   <{ empty |-- t \in T }> ->
   t --> t'  ->
   <{ empty |-- t' \in T }>.
-Proof with eauto.
-  intros t t' Ty HT HS.
-  generalize dependent Ty.
-  induction HS; intros Ty HT; inversion HT; subst; eauto.
-  - (* ST_AppAbs *)
-    inversion HT;
-    subst.
-    clear HT.
-    rename x0 into bx.
-    assert (Htyp_v2: <{ empty |-- v2 \in T2 }>) by eauto.
+Proof with eauto. 
 Admitted.
-
 
 
 
@@ -386,10 +295,7 @@ Admitted.
 Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
-Proof with eauto.
-  intros t T HT.
-  induction HT;
-  try (auto).
+Proof with eauto.  
 Admitted.
 
 

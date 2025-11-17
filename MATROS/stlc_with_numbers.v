@@ -6,10 +6,10 @@
     rozšírime ho o konkrétny základný typ čísel a niekoľko
     konštánt a primitívnych operátorov. *)
 
-Require Import Stdlib.Bool.Bool.
-Require Import Stdlib.Arith.PeanoNat.
+Require Import Coq.Bool.Bool.
+Require Import Coq.Arith.PeanoNat.
 Require Import Init.Nat.
-Require Import Stdlib.Lists.List.
+Require Import Coq.Lists.List.
 Import ListNotations.
 Local Open Scope nat_scope.
 Local Open Scope list_scope.

@@ -26,19 +26,13 @@ Inductive ty : Type :=
 
 (** K termom pridáme konštanty prirodzených čísel, spolu s
     funkciami successor, predecessor, násobenie a testovaním nulovosti. *)
-Inductive tm : Type :=
-  | tm_nat : tn
-  | tm_bool : tb
-
 Inductive tn : Type :=
   | tn_var : string -> tn
-  | tn_app : tn -> tn -> tn
-  | tn_abs : string -> ty -> tn -> tn
   | tn_const  : nat -> tn
   | tn_succ : tn -> tn
   | tn_pred : tn -> tn
   | tn_mult : tn -> tn -> tn
-  | tn_if0 : tn -> tm -> tm -> tm.
+  | tn_add : tn -> tn -> tn.
 
 Inductive tb : Type :=
   | tb_true : tb
@@ -50,8 +44,17 @@ Inductive tb : Type :=
   | tb_or : tb -> tb -> tb
   | tb_nor : tb -> tb -> tb
   | tb_xor : tb -> tb -> tb
+  | tb_impl : tb -> tb -> tb
+  
+  | tb_iszero : tn -> tb.
 
-  | tb_if : tb -> tm -> tm -> tm.
+Inductive tm : Type :=
+  | tm_nat : tn -> tm
+  | tm_bool : tb -> tm
+  | tm_abs : string -> ty -> tm -> tm
+  | tm_app : tm -> tm -> tm
+  | tm_if0 : tn -> tm -> tm -> tm
+  | tm_if : tb -> tm -> tm -> tm.
 
 (* ================================================================= *)
 (** * STLC rozšírený o aritnetiku *)
@@ -63,7 +66,7 @@ Inductive tb : Type :=
            | succ t                 (nasledovník)
            | pred t                 (predchodca)
            | t * t                  (násobenie)
-           | if0 t then t else t    (podmienený výraz testujúci nulu)
+           | t + t                  (s=u+cet)
 
            | true
            | false
@@ -73,6 +76,10 @@ Inductive tb : Type :=
            | or t t                (disjunkcia)
            | nor t t               (negovana disjunkcia)
            | xor t t               (exclusive or)
+           | impl t t              (implikacia)
+           | iszero t              (podmienka nuly)
+
+           | if0 t then t else t    (podmienený výraz testujúci nulu)
            | if t then t else t    (podmienený výraz)
    Typy:
        T ::= Nat | Bool | T -> T
@@ -89,6 +96,8 @@ Open Scope stlc_scope.
 
 Declare Custom Entry stlc_ty.
 Declare Custom Entry stlc_tn.
+Declare Custom Entry stlc_tb.
+Declare Custom Entry stlc_tm.
 
 (** Konkrétna syntax *)
 Notation "x" := x (in custom stlc_ty at level 0, x global) 
@@ -107,16 +116,16 @@ Notation "$( t )" :=
 t (in custom stlc_ty at level 0, t constr) : stlc_scope.
 
 
-Notation "$( x )" := x (in custom stlc_tn at level 0, x constr, only parsing) : stlc_scope.
-Notation "x" := x (in custom stlc_tn at level 0, x constr at level 0) : stlc_scope.
-Notation "<{ e }>" := e (e custom stlc_tn at level 200) : stlc_scope.
-Notation "( x )" := x (in custom stlc_tn at level 0, x custom stlc_tn) : stlc_scope.
+Notation "$( x )" := x (in custom stlc_tm at level 0, x constr, only parsing) : stlc_scope.
+Notation "x" := x (in custom stlc_tm at level 0, x constr at level 0) : stlc_scope.
+Notation "<{ e }>" := e (e custom stlc_tm at level 200) : stlc_scope.
+Notation "( x )" := x (in custom stlc_tm at level 0, x custom stlc_tm) : stlc_scope.
 
-Notation "x y" := (tn_app x y) (in custom stlc_tn at level 10, left associativity) : stlc_scope.
+Notation "x y" := (tm_app x y) (in custom stlc_tm at level 10, left associativity) : stlc_scope.
 Notation "\ x : t , y" :=
-  (tn_abs x t y) (in custom stlc_tn at level 200, x global,
+  (tm_abs x t y) (in custom stlc_tm at level 200, x global,
                      t custom stlc_ty,
-                     y custom stlc_tn at level 200,
+                     y custom stlc_tm at level 200,
                      left associativity).
 Coercion tn_var : string >-> tn.
 Arguments tn_var _%_string.
@@ -128,11 +137,32 @@ Notation "'pred' x" := (tn_pred x) (in custom stlc_tn at level 10,
                                      x custom stlc_tn at level 0) : stlc_scope.
 Notation "x * y" := (tn_mult x y) (in custom stlc_tn at level 95,
                                       right associativity) : stlc_scope.
+Notation "x + y" := (tn_add x y) (in custom stlc_tn at level 100,
+                                      right associativity) : stlc_scope.
+Notation "! x" := (tb_not x) (in custom stlc_tb at level 10,
+                                     x custom stlc_tb at level 0) : stlc_scope.
+Notation "x && y" := (tb_and x y) (in custom stlc_tb at level 90,
+                                      right associativity) : stlc_scope.
+Notation "x !& y" := (tb_nand x y) (in custom stlc_tb at level 90,
+                                      right associativity) : stlc_scope.
+Notation "x || y" := (tb_or x y) (in custom stlc_tb at level 95,
+                                      right associativity) : stlc_scope.
+Notation "x !| y" := (tb_nor x y) (in custom stlc_tb at level 95,
+                                      right associativity) : stlc_scope.
+Notation "x => y" := (tb_impl x y) (in custom stlc_tb at level 100,
+                                      right associativity) : stlc_scope.
+Notation "x ++ y" := (tb_xor x y) (in custom stlc_tb at level 100,
+                                      right associativity) : stlc_scope.
 Notation "'if0' x 'then' y 'else' z" :=
-  (tn_if0 x y z) (in custom stlc_tn at level 0,
+  (tm_if0 x y z) (in custom stlc_tm at level 0,
                     x custom stlc_tn at level 0,
-                    y custom stlc_tn at level 0,
-                    z custom stlc_tn at level 0) : stlc_scope.
+                    y custom stlc_tm at level 0,
+                    z custom stlc_tm at level 0) : stlc_scope.
+Notation "'if' x 'then' y 'else' z" :=
+  (tm_if x y z) (in custom stlc_tm at level 0,
+                    x custom stlc_tb at level 0,
+                    y custom stlc_tm at level 0,
+                    z custom stlc_tm at level 0) : stlc_scope.
 
 Coercion tn_const : nat >-> tn.
 
@@ -168,20 +198,20 @@ Uistite sa, že Rocq akceptuje celý súbor pred odovzdaním.
 (** ----------------------------------------------- **)
 (** Úloha 1 ★ Doplnte definíciu substitúcie. *)
 
-Fixpoint subst (x : string) (s : tn) (t : tn) : tn
+Fixpoint subst (x : string) (s : tm) (t : tm) : tm
 (* NAHRADIŤ TENTO RIADOK S ":= vaša_definícia ." *). 
 Admitted.
 (** 
 Po definícii funkcie je potrebné odstrániť bodku na konci 
 a pridať nasledujúci riadok
 
-where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tn).
+where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).
 *)
 
 (** ----------------------------------------------- **)
 (** Úloha 2 ★ Doplnte definíciu hodnoty. *)
 
-Inductive value : tn -> Prop :=
+Inductive value : tm -> Prop :=
   (* FILL IN HERE *)
 .
 
@@ -193,11 +223,11 @@ Reserved Notation "t '-->' t'" (at level 40).
 (** ----------------------------------------------- **)
 (** Úloha 3 ★ Doplnte definíciu štrukturálnej operačnej sémantiky . *)
 
-Inductive step : tn -> tn -> Prop :=
+Inductive step : tm -> tm -> Prop :=
   (* DOPLNIT *)
 where "t '-->' t'" := (step t t').
 
-Inductive multistep : tn -> tn -> Prop :=
+Inductive multistep : tm -> tm -> Prop :=
   | multi_refl : forall t, multistep t t  
   | multi_tran : forall t1 t2 t3,
       step t1 t2 ->  
@@ -250,13 +280,13 @@ Definition includedin {A : Type} (m m' : partial_map A) :=
 Definition context := partial_map ty.
 
 Reserved Notation "<{ Gamma '|--' t '\in' T }>"
-(at level 0, Gamma custom stlc_tn at level 200, 
-t custom stlc_tn, T custom stlc_ty).
+(at level 0, Gamma custom stlc_tm at level 200, 
+t custom stlc_tm, T custom stlc_ty).
 
 (** ----------------------------------------------- **)
 (** Úloha 4 ★ Doplnte definíciu substitúcie. *)
 
-Inductive has_type : context -> tn -> ty -> Prop :=
+Inductive has_type : context -> tm -> ty -> Prop :=
   | T_Var : forall Gamma x T1,
       Gamma x = Some T1 ->
       <{ Gamma |-- x \in T1 }>

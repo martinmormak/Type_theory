@@ -394,20 +394,65 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t1 \in T2 -> T1 }> ->
       <{ Gamma |-- t2 \in T2 }> ->
       <{ Gamma |-- t1 t2 \in T1 }>
+  
+  (* NAT *)
+  | T_Const : forall Gamma n,
+      <{ Gamma |-- n \in Nat }>
+  | T_Succ : forall Gamma t,
+      <{ Gamma |-- t \in Nat }> ->
+      <{ Gamma |-- succ t \in Nat }>   (* Oprava: pridané succ *)
+  | T_Pred : forall Gamma t,
+      <{ Gamma |-- t \in Nat }> ->
+      <{ Gamma |-- pred t \in Nat }>   (* Oprava: pridané pred *)
+  | T_Mult : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Nat }> ->
+      <{ Gamma |-- t2 \in Nat }> ->
+      <{ Gamma |-- t1 * t2 \in Nat }>
+  | T_Eq : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Nat }> ->
+      <{ Gamma |-- t2 \in Nat }> ->
+      <{ Gamma |-- $(tm_eq t1 t2) \in Bool }> (* Oprava: $( ... )$ pre tm_eq *)
+  | T_If0 : forall Gamma t1 t2 t3 T,
+      <{ Gamma |-- t1 \in Nat }> ->
+      <{ Gamma |-- t2 \in T }> ->
+      <{ Gamma |-- t3 \in T }> ->
+      <{ Gamma |-- if0 t1 then t2 else t3 \in T }>
 
-(** DOPLNIT *)
+  (* BOOL *)
+  | T_True : forall Gamma,
+      <{ Gamma |-- tm_true \in Bool }>
+  | T_False : forall Gamma,
+      <{ Gamma |-- tm_false \in Bool }>
+  | T_If : forall Gamma t1 t2 t3 T,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- t2 \in T }> ->
+      <{ Gamma |-- t3 \in T }> ->
+      <{ Gamma |-- if t1 then t2 else t3 \in T }> (* Oprava: t1 namiesto 1 *)
+  | T_And : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- t2 \in Bool }> ->
+      <{ Gamma |-- t1 && t2 \in Bool }>
+  | T_Or : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- t2 \in Bool }> ->
+      <{ Gamma |-- t1 || t2 \in Bool }>
+  | T_Not : forall Gamma t1,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- $(tm_not t1) \in Bool }>
+where "<{ Gamma '|--' t '\in' T }>" := (has_type Gamma t T) : stlc_scope.
 
-where "<{ Gamma '|--' t '\in' T }>" := 
-  (has_type Gamma t T) : stlc_scope.
-
-Hint Constructors has_type : core.
 Hint Constructors has_type : core.
 
 (* Príklad *)
 Example Nat_typing_example :
    <{ empty |-- ( \x: Nat, \y: Nat, x * y ) $(3) $(2) \in Nat }>.
 Proof.
- Admitted.
+  eapply T_App.
+  - eapply T_App.
+    + eapply T_Abs. simpl. eapply T_Abs. simpl. eapply T_Mult; eauto.
+    + eapply T_Const.
+  - eapply T_Const.
+Qed.
 
 
 
@@ -421,7 +466,10 @@ Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
      <{ Gamma  |-- t \in T }> ->
      <{ Gamma' |-- t \in T }>.
-Proof. 
+Proof.
+  intros Gamma Gamma' t T Hinc Htyp.
+  generalize dependent Gamma'.
+  induction Htyp; intros Gamma' Hinc; eauto.
  Admitted.
 
 
@@ -437,7 +485,16 @@ Theorem preservation : forall t t' T,
   <{ empty |-- t \in T }> ->
   t --> t'  ->
   <{ empty |-- t' \in T }>.
-Proof with eauto. 
+Proof with eauto.
+  intros t t' T HT HE.
+  generalize dependent t'.
+  induction HT; intros t' HE; inversion HE; subst; eauto.
+  - (* ST_AppAbs *)
+    inversion HT1; subst.
+    eapply weakening.
+    + unfold includedin. intros x1 v Hlookup. simpl in Hlookup. inversion Hlookup; subst. 
+      reflexivity.
+    + simpl. eauto.
 Admitted.
 
 
@@ -449,7 +506,14 @@ Admitted.
 Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
-Proof with eauto.  
+Proof with eauto.
+  intros t T HT.
+  induction HT; try (right; eauto).
+  - (* T_Var *)
+    apply T_Var in H.
+    admit.
+  - (* T_App *)
+    destruct IHHT as [Hv1 | [t1' Hs1]]; eauto.
 Admitted.
 
 

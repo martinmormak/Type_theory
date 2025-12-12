@@ -17,6 +17,8 @@ From Coq Require Import String.
 Open Scope string_scope.
 Module STLCArith.
 
+
+
 (** K typom pridáme základný typ prirodzených čísel (a pre stručnosť
     odstránime booleovské typy). *)
 
@@ -455,7 +457,6 @@ Proof.
 Qed.
 
 
-
 (* ================================================================= *)
 (** ** Vety *)
 
@@ -469,8 +470,25 @@ Lemma weakening : forall Gamma Gamma' t T,
 Proof.
   intros Gamma Gamma' t T Hinc Htyp.
   generalize dependent Gamma'.
-  induction Htyp; intros Gamma' Hinc; eauto.
- Admitted.
+  induction Htyp; intros Gamma' Hinc.
+
+  - (* T_Var *)
+    apply T_Var.
+    unfold includedin in Hinc.
+    apply Hinc.
+    assumption.
+  - (* T_Abs *)
+    apply T_Abs.
+    apply IHHtyp.
+    unfold includedin in *.
+    intros x1 v Hx1.
+    simpl in Hx1.
+    destruct (String.eqb x x1) eqn:Heq.
+    + apply String.eqb_eq in Heq.
+      subst.
+      simpl.
+
+Admitted.
 
 
 
@@ -488,13 +506,21 @@ Theorem preservation : forall t t' T,
 Proof with eauto.
   intros t t' T HT HE.
   generalize dependent t'.
-  induction HT; intros t' HE; inversion HE; subst; eauto.
+  induction HT; 
+  intros t' HE;
+  inversion HE;
+  subst;
+  eauto.
   - (* ST_AppAbs *)
     inversion HT1; subst.
     eapply weakening.
-    + unfold includedin. intros x1 v Hlookup. simpl in Hlookup. inversion Hlookup; subst. 
+    + unfold includedin.
+      intros x1 v Hlookup.
+      simpl in Hlookup.
+      inversion Hlookup;
+      subst. 
       reflexivity.
-    + simpl. eauto.
+    + simpl.
 Admitted.
 
 
@@ -508,12 +534,14 @@ Theorem progress : forall t T,
   value t \/ exists t', t --> t'.
 Proof with eauto.
   intros t T HT.
-  induction HT; try (right; eauto).
+  induction HT;
+  try (right; eauto).
   - (* T_Var *)
     apply T_Var in H.
     admit.
   - (* T_App *)
-    destruct IHHT as [Hv1 | [t1' Hs1]]; eauto.
+    destruct IHHT as [Hv1 | [t1' Hs1]];
+    eauto.
 Admitted.
 
 

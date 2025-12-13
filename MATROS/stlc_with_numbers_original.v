@@ -520,7 +520,9 @@ Proof with eauto.
       inversion Hlookup;
       subst. 
       reflexivity.
-    + simpl.
+    + admit.
+  - (* ST_If0 *)
+    admit.
 Admitted.
 
 
@@ -549,8 +551,8 @@ Qed.
 
 
 Lemma canonical_form_bool : forall t,
-  <{ empty |-- t \in Bool }> ->
   value t ->
+  <{ empty |-- t \in Bool }> ->
   t = tm_true \/ t = tm_false.
 Proof.
   intros t HT Hv.

@@ -524,6 +524,40 @@ Proof with eauto.
 Admitted.
 
 
+Lemma canonical_form_nat : forall t,
+  value t ->
+  <{ empty |-- t \in Nat }> ->
+  exists n, t = <{ n }>.
+Proof.
+  intros t Hval Htyp.
+  inversion Hval; subst.
+  - (* case: t = \x:T, t1 *)
+    inversion Htyp.
+    exists n.
+    symmetry.
+    apply H0.
+  - (* case: t = n *)
+    exists n.
+    reflexivity.
+  - (* case: t = true *)
+    inversion Htyp.
+    exists tm_true. reflexivity.
+  - (* case: t = false *)
+    inversion Htyp.
+    exists tm_false. reflexivity.
+Qed.
+
+
+Lemma canonical_form_bool : forall t,
+  <{ empty |-- t \in Bool }> ->
+  value t ->
+  t = tm_true \/ t = tm_false.
+Proof.
+  intros t HT Hv.
+  inversion Hv;
+  subst; eauto;
+  inversion HT.
+Qed.
 
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
@@ -534,14 +568,62 @@ Theorem progress : forall t T,
   value t \/ exists t', t --> t'.
 Proof with eauto.
   intros t T HT.
-  induction HT;
-  try (right; eauto).
+  remember empty as Gamma eqn:HeqGamma.
+  induction HT; eauto.
   - (* T_Var *)
-    apply T_Var in H.
-    admit.
+    subst;
+    discriminate.
   - (* T_App *)
-    destruct IHHT as [Hv1 | [t1' Hs1]];
-    eauto.
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
+      * inversion Hv1; subst.
+        ** right. exists (subst x0 t2 t). apply ST_AppAbs; eauto.
+        ** inversion HT1.
+        ** inversion HT1.
+        ** inversion HT1.
+  - (* T_Const *)
+    left.
+    destruct n;
+    admit.
+  - (* T_Succ *)
+    destruct (IHHT HeqGamma) as [Hv | [t' Hs]].
+    + (* t je hodnota *)
+      left.
+      destruct IHHT; eauto;
+      admit.
+    + (* t robí krok *)
+      right. exists (tm_succ t'). apply ST_Succ; eauto.
+  - (* T_Pred *)
+      destruct IHHT as [Hv | [t' Hs]]; eauto.
+      admit.
+  - (* T_Mult *)
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto; admit.
+  - (* T_Eq *)
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
+      * (* destruct (canonical_form_nat _ HT1 Hv1) as [n1 Heq1]. *)
+        admit.
+  - (* T_If0 *)
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + (* destruct (canonical_form_nat _ HT1 Hv1) as [n Heq]. subst. *)
+      admit.
+  - (* T_If *)
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
+      admit.
+  - (* T_And *)
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
+      admit.
+  - (* T_Or *)
+    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
+    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
+      admit.
+  - (* T_Not *)
+    destruct IHHT as [Hv | [t' Hs]]; eauto.
+    + (* destruct (canonical_form_bool _ HT Hv) as [Heq | Heq]; subst. *)
+      admit.
 Admitted.
 
 

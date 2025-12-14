@@ -462,7 +462,6 @@ Qed.
 
 (** ----------------------------------------------- **)
 (** Úloha 5 ★ Dokážte nasledujúcu vetu. *)
-
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
      <{ Gamma  |-- t \in T }> ->
@@ -477,18 +476,91 @@ Proof.
     unfold includedin in Hinc.
     apply Hinc.
     assumption.
+  
   - (* T_Abs *)
     apply T_Abs.
     apply IHHtyp.
-    unfold includedin in *.
-    intros x1 v Hx1.
-    simpl in Hx1.
-    destruct (String.eqb x x1) eqn:Heq.
-    + apply String.eqb_eq in Heq.
-      subst.
-      simpl.
+    intros x T Hget.
+    unfold t_update in Hget.  
+    destruct (string_dec x x0) as [Heq | Hneq].
+    --  (* x = x0*)
+      inversion Hget.
+      rewrite Heq.
+      unfold update.
+      unfold t_update.
+      assert (x0 =? x0 = true) as Hx0.
+      { apply String.eqb_refl. } 
+      rewrite Hx0.
+      reflexivity.      
+      
+    -- (* x <> x0 *)
+      rewrite <- Hget.
+      unfold update.
+      unfold t_update.
+      assert (x =? x0 = false) as Hx0.
+      { apply String.eqb_neq. assumption. } 
+      rewrite <- String.eqb_sym in Hx0. 
+      rewrite Hx0.
+      unfold includedin in Hinc.
+      unfold update in Hget.
+      unfold t_update in Hget.   
+      rewrite Hx0 in Hget.
+      assert (Hget' : Gamma' x = Some T).
+      {
+        apply Hinc with (x := x) (v := T).
+        exact Hget.
+      }
+      rewrite Hget.
+      rewrite Hget'.
+      reflexivity.
+      
+- (* T_App *)   
+    eapply T_App.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Const *)
+    apply T_Const.
+  - (* T_Succ *)
+    eapply T_Succ.
+    apply IHHtyp; assumption.
+  - (* T_Pred *)
+    eapply T_Pred.
+    apply IHHtyp; assumption.
+  - (* T_Mult *)
+    eapply T_Mult.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Eq *)
+    eapply T_Eq.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_If0 *)
+    eapply T_If0.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+    + apply IHHtyp3; assumption.
+  - (* T_Bool *)
+    apply T_True.
+  - (* T_Bool *)
+    apply T_False.
+  - (* T_If *)
+    eapply T_If.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+    + apply IHHtyp3; assumption.
+  - (* T_And *)
+    eapply T_And.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Or *)
+    eapply T_Or.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Not *)
+    eapply T_Not.
+    apply IHHtyp; assumption.
+Qed.
 
-Admitted.
 
 
 

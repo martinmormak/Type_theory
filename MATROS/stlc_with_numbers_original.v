@@ -216,13 +216,16 @@ where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).
 (** ----------------------------------------------- **)
 (** Úloha 2 ★ Doplnte definíciu hodnoty. *)
 
-Inductive value : tm -> Prop :=
-  | v_abs : forall x T t, value (tm_abs x T t)
-  | v_nat : forall n, value (tm_const n)
-  | v_true : value tm_true
-  | v_false : value tm_false.
+Inductive nvalue : tm -> Prop :=
+  | v_abs : forall x T t, nvalue (tm_abs x T t)
+  | v_nat : forall n, nvalue (tm_const n).
+  
+Inductive bvalue : tm -> Prop :=
+  | v_true : bvalue tm_true
+  | v_false : bvalue tm_false.
 
-Hint Constructors value : core.
+Definition value (t : tm) := nvalue t \/ bvalue t.
+
 
 
 Reserved Notation "t '-->' t'" (at level 40).
@@ -262,7 +265,7 @@ Inductive step : tm -> tm -> Prop :=
       t1 --> t1' ->
       tm_mult t1 t2 --> tm_mult t1' t2
   | ST_Mult2 : forall v1 t2 t2',
-      value v1 ->
+      nvalue v1 ->
       t2 --> t2' ->
       tm_mult v1 t2 --> tm_mult v1 t2'
   
@@ -297,13 +300,13 @@ Inductive step : tm -> tm -> Prop :=
   | ST_AndTrue1 : forall t2,
       tm_and tm_true t2 --> t2
   | ST_AndFalse1 : forall t2,
-      value t2 ->
+      bvalue t2 ->
       tm_and tm_false t2 --> tm_false
   | ST_And1 : forall t1 t1' t2,
       t1 --> t1' ->
       tm_and t1 t2 --> tm_and t1' t2
   | ST_And2 : forall v1 t2 t2',
-      value v1 ->
+      bvalue v1 ->
       t2 --> t2' ->
       tm_and v1 t2 --> tm_and v1 t2'
   | ST_NotTrue :
@@ -321,7 +324,7 @@ Inductive step : tm -> tm -> Prop :=
       t1 --> t1' ->
       tm_or t1 t2 --> tm_or t1' t2
   | ST_Or2 : forall v1 t2 t2',
-      value v1 ->
+      bvalue v1 ->
       t2 --> t2' ->
       tm_or v1 t2 --> tm_or v1 t2'
 where "t '-->' t'" := (step t t').
@@ -598,40 +601,6 @@ Proof with eauto.
 Admitted.
 
 
-Lemma canonical_form_nat : forall t,
-  value t ->
-  <{ empty |-- t \in Nat }> ->
-  exists n, t = <{ n }>.
-Proof.
-  intros t Hval Htyp.
-  inversion Hval; subst.
-  - (* case: t = \x:T, t1 *)
-    inversion Htyp.
-    exists n.
-    symmetry.
-    apply H0.
-  - (* case: t = n *)
-    exists n.
-    reflexivity.
-  - (* case: t = true *)
-    inversion Htyp.
-    exists tm_true. reflexivity.
-  - (* case: t = false *)
-    inversion Htyp.
-    exists tm_false. reflexivity.
-Qed.
-
-
-Lemma canonical_form_bool : forall t,
-  value t ->
-  <{ empty |-- t \in Bool }> ->
-  t = tm_true \/ t = tm_false.
-Proof.
-  intros t HT Hv.
-  inversion Hv;
-  subst; eauto;
-  inversion HT.
-Qed.
 
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
@@ -641,63 +610,52 @@ Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
 Proof with eauto.
-  intros t T HT.
-  remember empty as Gamma eqn:HeqGamma.
-  induction HT; eauto.
+intros t T HT.
+  remember empty as Gamma.
+  induction HT; subst; eauto.
   - (* T_Var *)
-    subst;
-    discriminate.
+    discriminate H.
+  - (* T_Abs *)
+    left. unfold value. left. constructor.
   - (* T_App *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
-      * inversion Hv1; subst.
-        ** right. exists (subst x0 t2 t). apply ST_AppAbs; eauto.
-        ** inversion HT1.
-        ** inversion HT1.
-        ** inversion HT1.
+    right.
+    destruct IHHT1 as [Hv1 | [t1' Hstep1]]; auto.
+    + destruct IHHT2 as [Hv2 | [t2' Hstep2]]; auto.
+      * destruct Hv1 as [Hn1 | Hb1].
+        -- admit.
+        -- admit.
+      * exists (tm_app t1 t2'). apply ST_App2; auto.
+    + exists (tm_app t1' t2). apply ST_App1; auto.
   - (* T_Const *)
-    left.
-    destruct n;
     admit.
   - (* T_Succ *)
-    destruct (IHHT HeqGamma) as [Hv | [t' Hs]].
-    + (* t je hodnota *)
-      left.
-      destruct IHHT; eauto;
-      admit.
-    + (* t robí krok *)
-      right. exists (tm_succ t'). apply ST_Succ; eauto.
+    admit.
   - (* T_Pred *)
-      destruct IHHT as [Hv | [t' Hs]]; eauto.
-      admit.
+    admit.
   - (* T_Mult *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto; admit.
+    admit.
   - (* T_Eq *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
-      * (* destruct (canonical_form_nat _ HT1 Hv1) as [n1 Heq1]. *)
-        admit.
+    admit.
   - (* T_If0 *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_nat _ HT1 Hv1) as [n Heq]. subst. *)
-      admit.
+    admit.
+  - (* T_True *)
+    left.
+    unfold value.
+    right.
+    apply v_true.
+  - (* T_False *)
+    left.
+    unfold value.
+    right.
+    apply v_false.
   - (* T_If *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
-      admit.
+    admit.
   - (* T_And *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
-      admit.
+    admit.
   - (* T_Or *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
-      admit.
+    admit.
   - (* T_Not *)
-    destruct IHHT as [Hv | [t' Hs]]; eauto.
-    + (* destruct (canonical_form_bool _ HT Hv) as [Heq | Heq]; subst. *)
-      admit.
+    admit.
 Admitted.
 
 

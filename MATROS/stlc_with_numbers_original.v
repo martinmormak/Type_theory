@@ -219,9 +219,12 @@ where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).
 (** ----------------------------------------------- **)
 (** Úloha 2 ★ Doplnte definíciu hodnoty. *)
 
-Inductive value : tm -> Prop :=
+Inductive value : tm -> Prop :=  | v_abs : forall x T t, value (tm_abs x T t)
+  | v_nat : forall n, value (tm_const n)
+  | v_true : value tm_true
+  | v_false : value tm_false.
+
   (* FILL IN HERE *)
-.
 
 Hint Constructors value : core.
 
@@ -232,6 +235,100 @@ Reserved Notation "t '-->' t'" (at level 40).
 (** Úloha 3 ★ Doplnte definíciu štrukturálnej operačnej sémantiky . *)
 
 Inductive step : tm -> tm -> Prop :=
+(* App   *)
+  | ST_AppAbs : forall x T t v2,
+      value v2 ->
+      (tm_app (tm_abs x T t) v2) --> (subst x v2 t)
+  | ST_App1 : forall t1 t1' t2,
+      t1 --> t1' ->
+      tm_app t1 t2 --> tm_app t1' t2
+  | ST_App2 : forall v1 t2 t2',
+      value v1 ->
+      t2 --> t2' ->
+      tm_app v1 t2 --> tm_app v1 t2'
+  
+  (* Nat *)
+  | ST_SuccNat : forall n,
+      tm_succ (tm_const n) --> tm_const (S n)
+  | ST_Succ : forall t t',
+      t --> t' ->
+      tm_succ t --> tm_succ t'
+  | ST_PredNat : forall n,
+      tm_pred (tm_const (S n)) --> tm_const n
+  | ST_PredZero :
+      tm_pred (tm_const 0) --> tm_const 0
+  | ST_Pred : forall t t',
+      t --> t' ->
+      tm_pred t --> tm_pred t'
+  | ST_MultNat : forall n1 n2,
+      tm_mult (tm_const n1) (tm_const n2) --> tm_const (n1 * n2)
+  | ST_Mult1 : forall t1 t1' t2,
+      t1 --> t1' ->
+      tm_mult t1 t2 --> tm_mult t1' t2
+  | ST_Mult2 : forall v1 t2 t2',
+      value v1 ->
+      t2 --> t2' ->
+      tm_mult v1 t2 --> tm_mult v1 t2'
+  
+  (* Equal *)
+  | ST_EqNat : forall n1 n2,
+      tm_eq (tm_const n1) (tm_const n2) -->
+        if Nat.eqb n1 n2 then tm_true else tm_false
+  | ST_Eq1 : forall t1 t1' t2,
+      t1 --> t1' ->
+      tm_eq t1 t2 --> tm_eq t1' t2
+  | ST_Eq2 : forall v1 t2 t2',
+      value v1 ->
+      t2 --> t2' ->
+      tm_eq v1 t2 --> tm_eq v1 t2'
+  | ST_If0Zero : forall t2 t3,
+    tm_if0 (tm_const 0) t2 t3 --> t2
+  | ST_If0NonZero : forall n t2 t3,
+      n <> 0 ->
+      tm_if0 (tm_const n) t2 t3 --> t3
+  | ST_If0 : forall t1 t1' t2 t3,
+      t1 --> t1' ->
+      tm_if0 t1 t2 t3 --> tm_if0 t1' t2 t3
+  
+  (* Bool *)
+  | ST_IfTrue : forall t2 t3,
+      tm_if tm_true t2 t3 --> t2
+  | ST_IfFalse : forall t2 t3,
+      tm_if tm_false t2 t3 --> t3
+  | ST_If : forall t1 t1' t2 t3,
+      t1 --> t1' ->
+      tm_if t1 t2 t3 --> tm_if t1' t2 t3
+  | ST_AndTrue1 : forall t2,
+      tm_and tm_true t2 --> t2
+  | ST_AndFalse1 : forall t2,
+      value t2 ->
+      tm_and tm_false t2 --> tm_false
+  | ST_And1 : forall t1 t1' t2,
+      t1 --> t1' ->
+      tm_and t1 t2 --> tm_and t1' t2
+  | ST_And2 : forall v1 t2 t2',
+      value v1 ->
+      t2 --> t2' ->
+      tm_and v1 t2 --> tm_and v1 t2'
+  | ST_NotTrue :
+      tm_not tm_true --> tm_false
+  | ST_NotFalse :
+      tm_not tm_false --> tm_true
+  | ST_Not : forall t1 t1',
+      t1 --> t1' ->
+      tm_not t1 --> tm_not t1'
+  | ST_OrTrue1 : forall t2,
+      tm_or tm_true t2 --> tm_true
+  | ST_OrFalse1 : forall t2,
+      tm_or tm_false t2 --> t2
+  | ST_Or1 : forall t1 t1' t2,
+      t1 --> t1' ->
+      tm_or t1 t2 --> tm_or t1' t2
+  | ST_Or2 : forall v1 t2 t2',
+      value v1 ->
+      t2 --> t2' ->
+      tm_or v1 t2 --> tm_or v1 t2'
+
   (* DOPLNIT *)
 where "t '-->' t'" := (step t t').
 
@@ -401,14 +498,28 @@ Theorem preservation : forall t t' T,
   t --> t'  ->
   <{ empty |-- t' \in T }>.
 Proof with eauto.
-  intros t t' T HT HE.
+  intros t t' T HT HS.
   generalize dependent t'.
-  induction HT; 
-  intros t' HE;
-  inversion HE;
-  subst;
-  eauto.
-Qed.
+  induction HT; intros t' HS; try (inversion HS; subst; eauto).
+  - (* T_App *)
+    inversion HS; subst.
+    + (* ST_AppAbs *)
+      inversion HT1; subst.
+      eapply weakening.
+      * unfold includedin.
+        intros x v Hget.
+        inversion Hget.
+        reflexivity.
+      * admit.
+    + (* ST_App1 *)
+      eapply T_App.
+      * admit.
+      * admit.
+    + (* ST_App2 *)
+      eapply T_App.
+      * admit.
+      * admit.
+Admitted.
 
 
 
@@ -429,14 +540,6 @@ Proof with eauto.
   - (* T_Abs *)
     left.
     admit.
-  - (* T_App *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
-      * inversion Hv1; subst.
-      * right. exists (tm_app t1 t2').
-      admit.
-    + right. exists (tm_app t1' t2).
-      admit.
 Admitted.
 
 

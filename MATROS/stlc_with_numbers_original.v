@@ -17,8 +17,6 @@ From Coq Require Import String.
 Open Scope string_scope.
 Module STLCArith.
 
-
-
 (** K typom pridáme základný typ prirodzených čísel (a pre stručnosť
     odstránime booleovské typy). *)
 
@@ -26,13 +24,11 @@ Inductive ty : Type :=
   | Ty_Arrow : ty -> ty -> ty
   | Ty_Nat  : ty
   | Ty_Bool : ty.
-  
-
 
 (** K termom pridáme konštanty prirodzených čísel, spolu s
     funkciami successor, predecessor, násobenie a testovaním nulovosti. *)
 
-  Inductive tm : Type :=
+Inductive tm : Type :=
   | tm_var   : string -> tm
   | tm_abs   : string -> ty -> tm -> tm
   | tm_app   : tm -> tm -> tm
@@ -52,7 +48,7 @@ Inductive ty : Type :=
   | tm_and   : tm -> tm -> tm
   | tm_or    : tm -> tm -> tm
   | tm_not   : tm -> tm.
-  
+
 (* ================================================================= *)
 (** * STLC rozšírený o aritmetiku *)
 (** Termy:
@@ -178,33 +174,40 @@ Uistite sa, že Rocq akceptuje celý súbor pred odovzdaním.
 (** ----------------------------------------------- **)
 (** Úloha 1 ★ Doplnte definíciu substitúcie. *)
 
-Fixpoint beq_string (x y : string) := if String.eqb x y then true else false.
-
 Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
+(* NAHRADIŤ TENTO RIADOK S ":= vaša_definícia ." *)
   match t with
   | tm_var y =>
-        if beq_string y x then s else tm_var y
+      if String.eqb x y then s else t
   | tm_abs y T t1 =>
-        if beq_string y x then tm_abs y T t1
-        else tm_abs y T (subst x s t1)
+      if String.eqb x y then t
+      else tm_abs y T (subst x s t1)
   | tm_app t1 t2 =>
-        tm_app (subst x s t1) (subst x s t2)
-
-  | tm_const n => tm_const n
-  | tm_succ t1 => tm_succ (subst x s t1)
-  | tm_pred t1 => tm_pred (subst x s t1)
-  | tm_mult t1 t2 => tm_mult (subst x s t1) (subst x s t2)
-  | tm_eq t1 t2 => tm_eq (subst x s t1) (subst x s t2)
-
-  | tm_true => tm_true
-  | tm_false => tm_false
+      tm_app (subst x s t1) (subst x s t2)
+  | tm_const n =>
+      tm_const n
+  | tm_succ t1 =>
+      tm_succ (subst x s t1)
+  | tm_pred t1 =>
+      tm_pred (subst x s t1)
+  | tm_mult t1 t2 =>
+      tm_mult (subst x s t1) (subst x s t2)
+  | tm_eq t1 t2 =>
+      tm_eq (subst x s t1) (subst x s t2)
   | tm_if0 t1 t2 t3 =>
       tm_if0 (subst x s t1) (subst x s t2) (subst x s t3)
+  | tm_true =>
+      tm_true
+  | tm_false =>
+      tm_false
   | tm_if t1 t2 t3 =>
-        tm_if (subst x s t1) (subst x s t2) (subst x s t3)
-  | tm_and t1 t2 => tm_and (subst x s t1) (subst x s t2)
-  | tm_or t1 t2 => tm_or (subst x s t1) (subst x s t2)
-  | tm_not t1 => tm_not (subst x s t1)
+      tm_if (subst x s t1) (subst x s t2) (subst x s t3)
+  | tm_and t1 t2 =>
+      tm_and (subst x s t1) (subst x s t2)
+  | tm_or t1 t2 =>
+      tm_or (subst x s t1) (subst x s t2)
+  | tm_not t1 =>
+      tm_not (subst x s t1)
   end.
 (** 
 Po definícii funkcie je potrebné odstrániť bodku na konci 
@@ -217,10 +220,8 @@ where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).
 (** Úloha 2 ★ Doplnte definíciu hodnoty. *)
 
 Inductive value : tm -> Prop :=
-  | v_abs : forall x T t, value (tm_abs x T t)
-  | v_nat : forall n, value (tm_const n)
-  | v_true : value tm_true
-  | v_false : value tm_false.
+  (* FILL IN HERE *)
+.
 
 Hint Constructors value : core.
 
@@ -231,99 +232,7 @@ Reserved Notation "t '-->' t'" (at level 40).
 (** Úloha 3 ★ Doplnte definíciu štrukturálnej operačnej sémantiky . *)
 
 Inductive step : tm -> tm -> Prop :=
-  (* App   *)
-  | ST_AppAbs : forall x T t v2,
-      value v2 ->
-      (tm_app (tm_abs x T t) v2) --> (subst x v2 t)
-  | ST_App1 : forall t1 t1' t2,
-      t1 --> t1' ->
-      tm_app t1 t2 --> tm_app t1' t2
-  | ST_App2 : forall v1 t2 t2',
-      value v1 ->
-      t2 --> t2' ->
-      tm_app v1 t2 --> tm_app v1 t2'
-  
-  (* Nat *)
-  | ST_SuccNat : forall n,
-      tm_succ (tm_const n) --> tm_const (S n)
-  | ST_Succ : forall t t',
-      t --> t' ->
-      tm_succ t --> tm_succ t'
-  | ST_PredNat : forall n,
-      tm_pred (tm_const (S n)) --> tm_const n
-  | ST_PredZero :
-      tm_pred (tm_const 0) --> tm_const 0
-  | ST_Pred : forall t t',
-      t --> t' ->
-      tm_pred t --> tm_pred t'
-  | ST_MultNat : forall n1 n2,
-      tm_mult (tm_const n1) (tm_const n2) --> tm_const (n1 * n2)
-  | ST_Mult1 : forall t1 t1' t2,
-      t1 --> t1' ->
-      tm_mult t1 t2 --> tm_mult t1' t2
-  | ST_Mult2 : forall v1 t2 t2',
-      value v1 ->
-      t2 --> t2' ->
-      tm_mult v1 t2 --> tm_mult v1 t2'
-  
-  (* Equal *)
-  | ST_EqNat : forall n1 n2,
-      tm_eq (tm_const n1) (tm_const n2) -->
-        if Nat.eqb n1 n2 then tm_true else tm_false
-  | ST_Eq1 : forall t1 t1' t2,
-      t1 --> t1' ->
-      tm_eq t1 t2 --> tm_eq t1' t2
-  | ST_Eq2 : forall v1 t2 t2',
-      value v1 ->
-      t2 --> t2' ->
-      tm_eq v1 t2 --> tm_eq v1 t2'
-  | ST_If0Zero : forall t2 t3,
-    tm_if0 (tm_const 0) t2 t3 --> t2
-  | ST_If0NonZero : forall n t2 t3,
-      n <> 0 ->
-      tm_if0 (tm_const n) t2 t3 --> t3
-  | ST_If0 : forall t1 t1' t2 t3,
-      t1 --> t1' ->
-      tm_if0 t1 t2 t3 --> tm_if0 t1' t2 t3
-  
-  (* Bool *)
-  | ST_IfTrue : forall t2 t3,
-      tm_if tm_true t2 t3 --> t2
-  | ST_IfFalse : forall t2 t3,
-      tm_if tm_false t2 t3 --> t3
-  | ST_If : forall t1 t1' t2 t3,
-      t1 --> t1' ->
-      tm_if t1 t2 t3 --> tm_if t1' t2 t3
-  | ST_AndTrue1 : forall t2,
-      tm_and tm_true t2 --> t2
-  | ST_AndFalse1 : forall t2,
-      value t2 ->
-      tm_and tm_false t2 --> tm_false
-  | ST_And1 : forall t1 t1' t2,
-      t1 --> t1' ->
-      tm_and t1 t2 --> tm_and t1' t2
-  | ST_And2 : forall v1 t2 t2',
-      value v1 ->
-      t2 --> t2' ->
-      tm_and v1 t2 --> tm_and v1 t2'
-  | ST_NotTrue :
-      tm_not tm_true --> tm_false
-  | ST_NotFalse :
-      tm_not tm_false --> tm_true
-  | ST_Not : forall t1 t1',
-      t1 --> t1' ->
-      tm_not t1 --> tm_not t1'
-  | ST_OrTrue1 : forall t2,
-      tm_or tm_true t2 --> tm_true
-  | ST_OrFalse1 : forall t2,
-      tm_or tm_false t2 --> t2
-  | ST_Or1 : forall t1 t1' t2,
-      t1 --> t1' ->
-      tm_or t1 t2 --> tm_or t1' t2
-  | ST_Or2 : forall v1 t2 t2',
-      value v1 ->
-      t2 --> t2' ->
-      tm_or v1 t2 --> tm_or v1 t2'
+  (* DOPLNIT *)
 where "t '-->' t'" := (step t t').
 
 Inductive multistep : tm -> tm -> Prop :=
@@ -396,65 +305,21 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t1 \in T2 -> T1 }> ->
       <{ Gamma |-- t2 \in T2 }> ->
       <{ Gamma |-- t1 t2 \in T1 }>
-  
-  (* NAT *)
-  | T_Const : forall Gamma n,
-      <{ Gamma |-- n \in Nat }>
-  | T_Succ : forall Gamma t,
-      <{ Gamma |-- t \in Nat }> ->
-      <{ Gamma |-- succ t \in Nat }>   (* Oprava: pridané succ *)
-  | T_Pred : forall Gamma t,
-      <{ Gamma |-- t \in Nat }> ->
-      <{ Gamma |-- pred t \in Nat }>   (* Oprava: pridané pred *)
-  | T_Mult : forall Gamma t1 t2,
-      <{ Gamma |-- t1 \in Nat }> ->
-      <{ Gamma |-- t2 \in Nat }> ->
-      <{ Gamma |-- t1 * t2 \in Nat }>
-  | T_Eq : forall Gamma t1 t2,
-      <{ Gamma |-- t1 \in Nat }> ->
-      <{ Gamma |-- t2 \in Nat }> ->
-      <{ Gamma |-- $(tm_eq t1 t2) \in Bool }> (* Oprava: $( ... )$ pre tm_eq *)
-  | T_If0 : forall Gamma t1 t2 t3 T,
-      <{ Gamma |-- t1 \in Nat }> ->
-      <{ Gamma |-- t2 \in T }> ->
-      <{ Gamma |-- t3 \in T }> ->
-      <{ Gamma |-- if0 t1 then t2 else t3 \in T }>
 
-  (* BOOL *)
-  | T_True : forall Gamma,
-      <{ Gamma |-- tm_true \in Bool }>
-  | T_False : forall Gamma,
-      <{ Gamma |-- tm_false \in Bool }>
-  | T_If : forall Gamma t1 t2 t3 T,
-      <{ Gamma |-- t1 \in Bool }> ->
-      <{ Gamma |-- t2 \in T }> ->
-      <{ Gamma |-- t3 \in T }> ->
-      <{ Gamma |-- if t1 then t2 else t3 \in T }> (* Oprava: t1 namiesto 1 *)
-  | T_And : forall Gamma t1 t2,
-      <{ Gamma |-- t1 \in Bool }> ->
-      <{ Gamma |-- t2 \in Bool }> ->
-      <{ Gamma |-- t1 && t2 \in Bool }>
-  | T_Or : forall Gamma t1 t2,
-      <{ Gamma |-- t1 \in Bool }> ->
-      <{ Gamma |-- t2 \in Bool }> ->
-      <{ Gamma |-- t1 || t2 \in Bool }>
-  | T_Not : forall Gamma t1,
-      <{ Gamma |-- t1 \in Bool }> ->
-      <{ Gamma |-- $(tm_not t1) \in Bool }>
-where "<{ Gamma '|--' t '\in' T }>" := (has_type Gamma t T) : stlc_scope.
+(** DOPLNIT *)
 
+where "<{ Gamma '|--' t '\in' T }>" := 
+  (has_type Gamma t T) : stlc_scope.
+
+Hint Constructors has_type : core.
 Hint Constructors has_type : core.
 
 (* Príklad *)
 Example Nat_typing_example :
    <{ empty |-- ( \x: Nat, \y: Nat, x * y ) $(3) $(2) \in Nat }>.
 Proof.
-  eapply T_App.
-  - eapply T_App.
-    + eapply T_Abs. simpl. eapply T_Abs. simpl. eapply T_Mult; eauto.
-    + eapply T_Const.
-  - eapply T_Const.
-Qed.
+ Admitted.
+
 
 
 (* ================================================================= *)
@@ -462,6 +327,7 @@ Qed.
 
 (** ----------------------------------------------- **)
 (** Úloha 5 ★ Dokážte nasledujúcu vetu. *)
+
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
      <{ Gamma  |-- t \in T }> ->
@@ -518,47 +384,6 @@ Proof.
     eapply T_App.
     + apply IHHtyp1; assumption.
     + apply IHHtyp2; assumption.
-  - (* T_Const *)
-    apply T_Const.
-  - (* T_Succ *)
-    eapply T_Succ.
-    apply IHHtyp; assumption.
-  - (* T_Pred *)
-    eapply T_Pred.
-    apply IHHtyp; assumption.
-  - (* T_Mult *)
-    eapply T_Mult.
-    + apply IHHtyp1; assumption.
-    + apply IHHtyp2; assumption.
-  - (* T_Eq *)
-    eapply T_Eq.
-    + apply IHHtyp1; assumption.
-    + apply IHHtyp2; assumption.
-  - (* T_If0 *)
-    eapply T_If0.
-    + apply IHHtyp1; assumption.
-    + apply IHHtyp2; assumption.
-    + apply IHHtyp3; assumption.
-  - (* T_Bool *)
-    apply T_True.
-  - (* T_Bool *)
-    apply T_False.
-  - (* T_If *)
-    eapply T_If.
-    + apply IHHtyp1; assumption.
-    + apply IHHtyp2; assumption.
-    + apply IHHtyp3; assumption.
-  - (* T_And *)
-    eapply T_And.
-    + apply IHHtyp1; assumption.
-    + apply IHHtyp2; assumption.
-  - (* T_Or *)
-    eapply T_Or.
-    + apply IHHtyp1; assumption.
-    + apply IHHtyp2; assumption.
-  - (* T_Not *)
-    eapply T_Not.
-    apply IHHtyp; assumption.
 Qed.
 
 
@@ -583,55 +408,9 @@ Proof with eauto.
   inversion HE;
   subst;
   eauto.
-  - (* ST_AppAbs *)
-    inversion HT1; subst.
-    eapply weakening.
-    + unfold includedin.
-      intros x1 v Hlookup.
-      simpl in Hlookup.
-      inversion Hlookup;
-      subst. 
-      reflexivity.
-    + admit.
-  - (* ST_If0 *)
-    admit.
-Admitted.
-
-
-Lemma canonical_form_nat : forall t,
-  value t ->
-  <{ empty |-- t \in Nat }> ->
-  exists n, t = <{ n }>.
-Proof.
-  intros t Hval Htyp.
-  inversion Hval; subst.
-  - (* case: t = \x:T, t1 *)
-    inversion Htyp.
-    exists n.
-    symmetry.
-    apply H0.
-  - (* case: t = n *)
-    exists n.
-    reflexivity.
-  - (* case: t = true *)
-    inversion Htyp.
-    exists tm_true. reflexivity.
-  - (* case: t = false *)
-    inversion Htyp.
-    exists tm_false. reflexivity.
 Qed.
 
 
-Lemma canonical_form_bool : forall t,
-  value t ->
-  <{ empty |-- t \in Bool }> ->
-  t = tm_true \/ t = tm_false.
-Proof.
-  intros t HT Hv.
-  inversion Hv;
-  subst; eauto;
-  inversion HT.
-Qed.
 
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
@@ -647,56 +426,16 @@ Proof with eauto.
   - (* T_Var *)
     subst;
     discriminate.
+  - (* T_Abs *)
+    left.
+    admit.
   - (* T_App *)
     destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
     + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
       * inversion Hv1; subst.
-        ** right. exists (subst x0 t2 t). apply ST_AppAbs; eauto.
-        ** inversion HT1.
-        ** inversion HT1.
-        ** inversion HT1.
-  - (* T_Const *)
-    left.
-    destruct n;
-    admit.
-  - (* T_Succ *)
-    destruct (IHHT HeqGamma) as [Hv | [t' Hs]].
-    + (* t je hodnota *)
-      left.
-      destruct IHHT; eauto;
+      * right. exists (tm_app t1 t2').
       admit.
-    + (* t robí krok *)
-      right. exists (tm_succ t'). apply ST_Succ; eauto.
-  - (* T_Pred *)
-      destruct IHHT as [Hv | [t' Hs]]; eauto.
-      admit.
-  - (* T_Mult *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto; admit.
-  - (* T_Eq *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + destruct IHHT2 as [Hv2 | [t2' Hs2]]; eauto.
-      * (* destruct (canonical_form_nat _ HT1 Hv1) as [n1 Heq1]. *)
-        admit.
-  - (* T_If0 *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_nat _ HT1 Hv1) as [n Heq]. subst. *)
-      admit.
-  - (* T_If *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
-      admit.
-  - (* T_And *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
-      admit.
-  - (* T_Or *)
-    destruct IHHT1 as [Hv1 | [t1' Hs1]]; eauto.
-    + (* destruct (canonical_form_bool _ HT1 Hv1) as [Heq | Heq]; subst. *)
-      admit.
-  - (* T_Not *)
-    destruct IHHT as [Hv | [t' Hs]]; eauto.
-    + (* destruct (canonical_form_bool _ HT Hv) as [Heq | Heq]; subst. *)
+    + right. exists (tm_app t1' t2).
       admit.
 Admitted.
 

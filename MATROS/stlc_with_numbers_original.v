@@ -14,6 +14,7 @@ Import ListNotations.
 Local Open Scope nat_scope.
 Local Open Scope list_scope.
 From Coq Require Import String.
+From Coq Require Import FunctionalExtensionality.
 Open Scope string_scope.
 Module STLCArith.
 
@@ -170,6 +171,10 @@ než ju budete môcť použiť.
 Uistite sa, že Rocq akceptuje celý súbor pred odovzdaním. 
 *)
 
+Reserved Notation "'[' x ':=' s ']' t" 
+    (in custom stlc_tm at level 5, x global, 
+    s custom stlc_tm, t custom stlc_tm at next level, 
+    right associativity).
 
 (** ----------------------------------------------- **)
 (** Úloha 1 ★ Doplnte definíciu substitúcie. *)
@@ -208,7 +213,8 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
       tm_or (subst x s t1) (subst x s t2)
   | tm_not t1 =>
       tm_not (subst x s t1)
-  end.
+  end
+where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm).
 (** 
 Po definícii funkcie je potrebné odstrániť bodku na konci 
 a pridať nasledujúci riadok
@@ -219,7 +225,8 @@ where "'[' x ':=' s ']' t" := (subst x s t) (v custom stlc_tm).
 (** ----------------------------------------------- **)
 (** Úloha 2 ★ Doplnte definíciu hodnoty. *)
 
-Inductive value : tm -> Prop :=  | v_abs : forall x T t, value (tm_abs x T t)
+Inductive value : tm -> Prop :=
+  | v_abs : forall x T t, value (tm_abs x T t)
   | v_nat : forall n, value (tm_const n)
   | v_true : value tm_true
   | v_false : value tm_false.
@@ -252,23 +259,23 @@ Inductive step : tm -> tm -> Prop :=
       tm_succ (tm_const n) --> tm_const (S n)
   | ST_Succ : forall t t',
       t --> t' ->
-      tm_succ t --> tm_succ t'
+      <{ succ t }> --> <{ succ t' }>
   | ST_PredNat : forall n,
       tm_pred (tm_const (S n)) --> tm_const n
   | ST_PredZero :
       tm_pred (tm_const 0) --> tm_const 0
   | ST_Pred : forall t t',
       t --> t' ->
-      tm_pred t --> tm_pred t'
+      <{ pred t }> --> <{ pred t' }>
   | ST_MultNat : forall n1 n2,
       tm_mult (tm_const n1) (tm_const n2) --> tm_const (n1 * n2)
   | ST_Mult1 : forall t1 t1' t2,
       t1 --> t1' ->
-      tm_mult t1 t2 --> tm_mult t1' t2
+      <{ t1 * t2 }> --> <{ t1' * t2 }>
   | ST_Mult2 : forall v1 t2 t2',
       value v1 ->
       t2 --> t2' ->
-      tm_mult v1 t2 --> tm_mult v1 t2'
+      <{ v1 * t2 }> --> <{ v1 * t2' }>
   
   (* Equal *)
   | ST_EqNat : forall n1 n2,
@@ -284,11 +291,10 @@ Inductive step : tm -> tm -> Prop :=
   | ST_If0Zero : forall t2 t3,
     tm_if0 (tm_const 0) t2 t3 --> t2
   | ST_If0NonZero : forall n t2 t3,
-      n <> 0 ->
-      tm_if0 (tm_const n) t2 t3 --> t3
+      tm_if0 (tm_const (S n)) t2 t3 --> t3
   | ST_If0 : forall t1 t1' t2 t3,
       t1 --> t1' ->
-      tm_if0 t1 t2 t3 --> tm_if0 t1' t2 t3
+      <{ if0 t1 then t2 else t3 }> --> <{ if0 t1' then t2 else t3 }>
   
   (* Bool *)
   | ST_IfTrue : forall t2 t3,
@@ -402,6 +408,51 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t1 \in T2 -> T1 }> ->
       <{ Gamma |-- t2 \in T2 }> ->
       <{ Gamma |-- t1 t2 \in T1 }>
+  
+  (* NAT *)
+  | T_Const : forall Gamma (n : nat),
+      <{ Gamma |-- n \in Nat }>
+  | T_Succ : forall Gamma t,
+      <{ Gamma |-- t \in Nat }> ->
+      <{ Gamma |-- succ t \in Nat }>
+  | T_Pred : forall Gamma t,
+      <{ Gamma |-- t \in Nat }> ->
+      <{ Gamma |-- pred t \in Nat }>
+  | T_Mult : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Nat }> ->
+      <{ Gamma |-- t2 \in Nat }> ->
+      <{ Gamma |-- t1 * t2 \in Nat }>
+  | T_Eq : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Nat }> ->
+      <{ Gamma |-- t2 \in Nat }> ->
+      <{ Gamma |-- $(tm_eq t1 t2) \in Bool }>
+  | T_If0 : forall Gamma t1 t2 t3 T,
+      <{ Gamma |-- t1 \in Nat }> ->
+      <{ Gamma |-- t2 \in T }> ->
+      <{ Gamma |-- t3 \in T }> ->
+      <{ Gamma |-- if0 t1 then t2 else t3 \in T }>
+
+  (* BOOL *)
+  | T_True : forall Gamma,
+      <{ Gamma |-- tm_true \in Bool }>
+  | T_False : forall Gamma,
+      <{ Gamma |-- tm_false \in Bool }>
+  | T_If : forall Gamma t1 t2 t3 T,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- t2 \in T }> ->
+      <{ Gamma |-- t3 \in T }> ->
+      <{ Gamma |-- if t1 then t2 else t3 \in T }> (* Oprava: t1 namiesto 1 *)
+  | T_And : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- t2 \in Bool }> ->
+      <{ Gamma |-- t1 && t2 \in Bool }>
+  | T_Or : forall Gamma t1 t2,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- t2 \in Bool }> ->
+      <{ Gamma |-- t1 || t2 \in Bool }>
+  | T_Not : forall Gamma t1,
+      <{ Gamma |-- t1 \in Bool }> ->
+      <{ Gamma |-- $(tm_not t1) \in Bool }>
 
 (** DOPLNIT *)
 
@@ -476,15 +527,167 @@ Proof.
       rewrite Hget.
       rewrite Hget'.
       reflexivity.
-      
-- (* T_App *)   
+  - (* T_App *)
     eapply T_App.
     + apply IHHtyp1; assumption.
     + apply IHHtyp2; assumption.
+  - (* T_Const *)
+    apply T_Const.
+  - (* T_Succ *)
+    apply T_Succ.
+    apply IHHtyp; assumption.
+  - (* T_Pred *)
+    apply T_Pred.
+    apply IHHtyp; assumption.
+  - (* T_Mult *)
+    eapply T_Mult.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Eq *)
+    eapply T_Eq.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_If0 *)
+    eapply T_If0.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+    + apply IHHtyp3; assumption.
+  - (* T_True *)
+    apply T_True.
+  - (* T_False *)
+    apply T_False.
+  - (* T_If *)
+    eapply T_If.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+    + apply IHHtyp3; assumption.
+  - (* T_And *)
+    eapply T_And.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Or *)
+    eapply T_Or.
+    + apply IHHtyp1; assumption.
+    + apply IHHtyp2; assumption.
+  - (* T_Not *)
+    apply T_Not.
+    apply IHHtyp; assumption.
 Qed.
 
+Lemma t_update_lookup_for_the_same_key : forall (A : Type) (m : total_map A) x v,
+  (x !-> v ; m) x = v.
+Proof.
+  intros A m x v.
+  unfold t_update.
+  rewrite String.eqb_refl.
+  reflexivity.
+Qed.
 
+Lemma update_lookup_for_the_same_key : forall (A : Type) (m : partial_map A) x v,
+  (x |-> v ; m) x = Some v.
+Proof.
+  intros. unfold update. rewrite t_update_lookup_for_the_same_key.
+  reflexivity.
+Qed.
 
+Lemma weakening_empty : forall Gamma t T,
+  <{ empty |-- t \in T }> ->
+  <{ Gamma |-- t \in T }>.
+Proof.
+  intros Gamma t T H.
+  eapply weakening with (Gamma := empty) (Gamma' := Gamma).
+  - unfold includedin.
+    intros x v Hget.
+    inversion Hget.
+  - assumption.
+Qed.
+
+Lemma lookup_after_distinct_update : forall (A : Type) (m : partial_map A) x y v,
+  x <> y ->
+  (y |-> v ; m) x = m x.
+Proof.
+  intros A m x y v Hneq.
+  unfold update.
+  unfold t_update.
+  destruct (String.eqb y x) eqn:Heq.
+  - apply String.eqb_eq in Heq. subst.
+    contradiction.
+  - reflexivity.
+Qed.
+
+Lemma t_update_shadowing : forall (A : Type) (m : total_map A) x v1 v2,
+  (x !-> v2 ; x !-> v1 ; m) = (x !-> v2 ; m).
+Proof.
+  intros A m x v1 v2.
+  unfold t_update.
+  apply functional_extensionality.
+  intros x0.
+  destruct (String.eqb x x0) eqn:Heq.
+  - (* x = x0 *)
+    reflexivity.
+  - (* x <> x0 *)
+    reflexivity.
+Qed.
+
+Lemma update_shadowing : forall (A : Type) (m : partial_map A) x v1 v2,
+  (x |-> v2 ; x |-> v1 ; m) = (x |-> v2 ; m).
+Proof.
+  intros A m x v1 v2.
+  unfold update.
+  rewrite t_update_shadowing.
+  reflexivity.
+Qed.
+
+Lemma update_communication : forall (A : Type) (m : partial_map A) x y v1 v2,
+  x <> y ->
+  (x |-> v1 ; y |-> v2 ; m) = (y |-> v2 ; x |-> v1 ; m).
+Proof.
+  intros A m x y v1 v2 Hneq.
+  unfold update.
+  unfold t_update.
+  apply functional_extensionality.
+  intros x0.
+  destruct (String.eqb_spec x x0) as [Hx1 | Hx1];
+  destruct (String.eqb_spec y x0) as [Hx2 | Hx2].
+  - (* x = x0, y = x0 *) 
+    subst. contradiction.
+  - (* x = x0, y <> x0 *)
+    reflexivity.
+  - (* x <> x0, y = x0 *)
+    reflexivity.
+  - (* x <> x0, y <> x0 *)
+    reflexivity.
+Qed.
+
+Lemma substitution_preserves_typing :
+  forall Gamma x t v T1 T2,
+    <{ x |-> T2 ; Gamma |-- t \in T1 }> ->
+    <{ empty |-- v \in T2 }>  ->
+    <{ Gamma |-- [x:=v]t \in T1 }>.
+Proof.
+  intros Gamma x t v T1 T2 Ht Hv.
+  generalize dependent Gamma.
+  generalize dependent T1.
+  induction t; intros T1 Gamma H; inversion H; clear H; subst; simpl; eauto.
+  - (* var *)
+    rename s into y. destruct (eqb_spec x y); subst. 
+    + (* x=y *)
+      rewrite update_lookup_for_the_same_key in H2.
+      injection H2 as H2; subst.
+      eapply weakening_empty. assumption.
+    + (* x<>y *)
+      apply T_Var. rewrite lookup_after_distinct_update in H2. 
+      -- eauto. 
+      -- eauto. 
+  - (* abs *)
+    rename s into y, t into S.
+    destruct (eqb_spec x y); subst; apply T_Abs.
+    + (* x=y *)
+      rewrite update_shadowing in H5. assumption.
+    + (* x<>y *)
+      apply IHt.
+      rewrite update_communication; auto.
+Qed.
 
 
 (** ----------------------------------------------- **)
@@ -498,28 +701,19 @@ Theorem preservation : forall t t' T,
   t --> t'  ->
   <{ empty |-- t' \in T }>.
 Proof with eauto.
-  intros t t' T HT HS.
+  intros t t' T HT.
   generalize dependent t'.
-  induction HT; intros t' HS; try (inversion HS; subst; eauto).
-  - (* T_App *)
-    inversion HS; subst.
-    + (* ST_AppAbs *)
-      inversion HT1; subst.
-      eapply weakening.
-      * unfold includedin.
-        intros x v Hget.
-        inversion Hget.
-        reflexivity.
-      * admit.
-    + (* ST_App1 *)
-      eapply T_App.
-      * admit.
-      * admit.
-    + (* ST_App2 *)
-      eapply T_App.
-      * admit.
-      * admit.
-Admitted.
+  remember empty as Gamma.
+  induction HT; intros t' HS; subst;
+    try solve [inversion HS; subst; eauto].
+  - inversion HS; subst...
+    eapply substitution_preserves_typing...
+    inversion HT1. assumption.
+  - inversion HS; subst; eauto...
+    destruct (Nat.eqb n1 n2) eqn:Heq.
+    + apply T_True.
+    + apply T_False.
+Qed.
 
 
 

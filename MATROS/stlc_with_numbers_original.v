@@ -783,12 +783,9 @@ Proof.
     destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
     + destruct (canonical_forms_fun t1 T1 T2 Hv1 Ht1) as [x0 [t12 Hfun]].
       exists <{ [x0 := t2] t12 }>.
-      rewrite Hfun.  (* optional, just to match the left-hand side *)
+      rewrite Hfun.  
       apply ST_AppAbs.
-      apply Hv2.      (* t2 is a value *)
-
-
-
+      apply Hv2.      
 
     + exists (tm_app t1 t2').
       apply ST_App2; assumption.
@@ -824,10 +821,8 @@ Proof.
         exact Hs.
 
       * destruct n.
-      --- (* n = 0 *)
-        right. exists 0. apply ST_PredZero.
-      --- (* n = S n0 *)
-        right. exists n. apply ST_PredNat.
+      --- right. exists 0. apply ST_PredZero.
+      --- right. exists n. apply ST_PredNat.
       * right. exists <{ pred t' }>.
         apply ST_Pred.
         assumption.
@@ -855,8 +850,7 @@ Proof.
       exists (tm_const (n1 * n2)).
       apply ST_MultNat.
 
-      + (* t2 can step *)
-        right.
+      + right.
         exists <{ t1 * t2' }>.
         apply ST_Mult2.
         ++ exact Hval1.
@@ -895,18 +889,14 @@ Proof.
     + right. destruct (value_has_type_nat_is_const t1 Hv1 Ht1) as [n Ht1'].  
       rewrite Ht1'.
       destruct n.
-      -- (* t1 = 0 *)
-        exists t2. apply ST_If0Zero.
-      -- (* t1 = S n *)
-        exists t3. apply ST_If0NonZero.
+      -- exists t2. apply ST_If0Zero.
+      -- exists t3. apply ST_If0NonZero.
         
     + right. destruct (value_has_type_nat_is_const t1 Hv1 Ht1) as [n Ht1'].  
       rewrite Ht1'.
       destruct n.
-      -- (* t1 = 0 *)
-        exists t2. apply ST_If0Zero.
-      -- (* t1 = S n *)
-        exists t3. apply ST_If0NonZero. 
+      -- exists t2. apply ST_If0Zero.
+      -- exists t3. apply ST_If0NonZero. 
     + right.  exists <{ if0 t1' then t2 else t3 }>.
       apply ST_If0.
       assumption.
@@ -952,6 +942,6 @@ Proof.
          exists (tm_not t1'). 
          apply ST_Not.
          assumption.
-Admitted.
+Qed.
 
 End STLCArith.

@@ -882,32 +882,30 @@ Proof.
       apply ST_If0.
       assumption.
 
-  (* T_If0 *)
+  (* T_If *)
   - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
     + right. eapply if_progress_value_condition; eauto.
     + right. exists <{ if t1' then t2 else t3 }>.
       apply ST_If.
       assumption.
-  - right. assert (H1 := IHHt1 eq_refl). admit.
+  - right. admit.
 
 
-  (* T_If *)
-  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
-    + inversion Hv1; subst.
-      * right. exists t2. admit.
-      * right. exists t2. admit.
-      * admit.
-      * admit.      
-    + right. exists (tm_if t1' t2 t1). admit.
+  (* T_Or *)
+  - right. admit.
 
-  (* T_And *)
-  - destruct IHHt as [Hv1 | [t1' Hs1]]; auto.
-    + inversion Hv1; subst.
-      * right. exists t. admit.
-      * right. exists tm_false. admit.
-      * admit.
-      * admit.
-    + right. exists (tm_and t1 t1'). admit.
+  (* T_Not *)
+  - right. destruct (IHHt eq_refl) as [Hv | Hs].
+      --  (* Case: t1 is a value *)
+        inversion Hv; subst; try (inversion Ht); subst.
+        + (* t1 = tm_true *)
+          exists tm_false. apply ST_NotTrue.
+        + (* t1 = tm_false *)
+          exists tm_true. apply ST_NotFalse.
+      -- destruct Hs as [t1' Hs'].
+         exists (tm_not t1'). 
+         apply ST_Not.
+         assumption.
 Admitted.
 
 End STLCArith.

@@ -720,21 +720,127 @@ Qed.
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
 
-(* Progress *)
 Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
-Proof with eauto.
-  intros t T HT.
-  remember empty as Gamma eqn:HeqGamma.
-  induction HT; eauto.
-  - (* T_Var *)
-    subst;
-    discriminate.
-  - (* T_Abs *)
-    left.
-    admit.
-Admitted.
+Proof.
+  intros t T Ht.
+  remember empty as Gamma.
+  induction Ht; subst; eauto.
 
+  (* T_Var *)
+  - inversion H.
+
+  (* T_App *)
+  - right.
+    destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+
+    + (* both are values *)
+      inversion Ht1; subst.
+      admit.
+      admit.
+      admit.
+      admit.
+      admit.
+
+    + exists (tm_app t1 t2').
+      apply ST_App2; assumption.
+
+    + exists (tm_app t1' t2).
+      apply ST_App1; assumption.
+
+
+  (* T_Succ *)
+  - destruct IHHt as [Hv | [t' Hs]]; auto.
+    + inversion Hv; subst.
+      right. admit. admit. inversion Ht. inversion Ht. 
+    + right. exists (tm_succ t'). constructor; auto.
+
+  (* T_Pred *)
+  - destruct IHHt as [Hv | [t' Hs]]; auto.
+    + inversion Hv; subst. admit.
+      destruct n.
+      * right. exists (tm_const 0). constructor.
+      * right. exists (tm_const n). constructor.
+      * inversion Ht.
+      * inversion Ht. 
+    + inversion Ht; subst. admit. admit.
+      * admit.  
+      * right. admit.
+      * admit.
+      * admit.
+      * admit.
+      * admit. 
+
+  (* T_Mult *)
+  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+    + inversion Hv1; subst.
+      inversion Hv2; subst.
+      right. admit. admit. admit. admit. admit. admit. admit.
+    + right. exists (tm_mult t1 t2'). constructor; auto.
+    + right. exists (tm_mult t1' t2). constructor; auto.
+
+  (* T_Eq *)
+  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+    + inversion Hv1; subst.
+      inversion Hv2; subst.
+      right.
+      admit. admit. admit. admit. admit. admit. admit.
+    + right. exists (tm_eq t1 t2'). constructor; auto.
+    + right. exists (tm_eq t1' t2). constructor; auto.
+
+  (* T_If0 *)
+  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    + inversion Hv1; subst. admit.
+      destruct n.
+      * right. exists t2. constructor.
+      * right. exists t3. constructor.
+      * admit.
+      * admit.
+    + right. exists (tm_if0 t1' t2 t3). constructor; auto.
+
+  (* T_If *)
+  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    + inversion Hv1; subst.
+      * right. exists t2. admit.
+      * right. exists t3. admit.
+      * admit.
+      * admit.      
+    + right. exists (tm_if t1' t2 t3). constructor; auto.
+
+  (* T_And *)
+  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+    + inversion Hv1; subst.
+      * right. exists t2. admit.
+      * right. exists tm_false. admit.
+      * admit.
+      * admit.
+    + right. exists (tm_and t1 t2'). constructor; auto.
+    + right. exists (tm_and t1' t2). constructor; auto.
+
+  (* T_Or *)
+  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
+    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+    + inversion Hv1; subst.
+      * right. exists tm_true. admit.
+      * right. exists t2. admit.
+      * admit.
+      * admit.
+    + right. exists (tm_or t1 t2'). constructor; auto.
+    + right. exists (tm_or t1' t2). constructor; auto.
+
+  (* T_Not *)
+  - destruct IHHt as [Hv | [t' Hs]]; auto.
+    + inversion Hv; subst.
+      * right. exists tm_false. admit.
+      * right. exists tm_true. admit.
+      * admit.
+      * admit.
+    + right. exists (tm_not t'). constructor; auto.
+Admitted.
 
 End STLCArith.

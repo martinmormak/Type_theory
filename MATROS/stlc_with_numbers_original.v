@@ -715,6 +715,31 @@ Proof with eauto.
     + apply T_False.
 Qed.
 
+Lemma value_has_type_nat_is_const : forall t,
+  value t -> <{ empty |-- t \in Nat }> -> exists n, t = tm_const n.
+Proof.
+  intros t Hval Htyp.
+  destruct Hval; try solve [inversion Htyp].
+  - (* v_abs *) inversion Htyp. exists n. reflexivity.
+Qed.
+
+Lemma if_progress_value_condition :
+  forall t1 t2 t3 T,
+    <{ empty |-- t1 \in Bool }> ->
+    <{ empty |-- t2 \in T }> ->
+    <{ empty |-- t3 \in T }> ->
+    value t1 ->
+    exists t', <{ if t1 then t2 else t3 }> --> t'.
+Proof.
+  intros t1 t2 t3 T Ht1 Ht2 Ht3 Hv1.
+  destruct Hv1.
+  - inversion Ht1. 
+  - inversion Ht1. 
+  - exists t2. apply ST_IfTrue.
+  - exists t3. apply ST_IfFalse.
+Qed.
+
+
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
 
@@ -734,13 +759,7 @@ Proof.
     destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
     destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
 
-    + (* both are values *)
-      inversion Ht1; subst.
-      admit.
-      admit.
-      admit.
-      admit.
-      admit.
+    + admit.
 
     + exists (tm_app t1 t2').
       apply ST_App2; assumption.
@@ -799,73 +818,96 @@ Proof.
         assumption.
 
   (* T_Mult *)
-  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
-    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
-    + inversion Hv1; subst.
-      inversion Hv2; subst.
-      right. admit. admit. admit. admit. admit. admit. admit.
-    + right. exists (tm_mult t1 t2'). constructor; auto.
-    + right. exists (tm_mult t1' t2). constructor; auto.
+  - destruct (IHHt1 eq_refl) as [Hval1 | [t1' Hstep1]].
+    -- destruct (IHHt2 eq_refl) as [Hval2 | [t2' Hstep2]].
+      + right.  
+      destruct (value_has_type_nat_is_const t1 Hval1 Ht1) as [n1 ->].
+      destruct (value_has_type_nat_is_const t2 Hval2 Ht2) as [n2 ->].
+      exists (tm_const (n1 * n2)).
+      apply ST_MultNat.
+
+      + (* t2 can step *)
+        right.
+        exists <{ t1 * t2' }>.
+        apply ST_Mult2.
+        ++ exact Hval1.
+        ++ exact Hstep2.
+        
+      -- right.
+        exists <{ t1' * t2 }>.
+        apply ST_Mult1.
+        exact Hstep1.
+
+    - destruct (IHHt1 eq_refl) as [Hval1 | [t1' Hstep1]].
+      -- right.
+        assert (Ht2_progress := IHHt2 eq_refl).
+        destruct Ht2_progress as [Hval2 | [t2' Hstep2]].
+        --- destruct Hval1; try solve [inversion Ht1].
+            destruct Hval2; try solve [inversion Ht2].
+            exists (if Nat.eqb n n0 then tm_true else tm_false).
+            apply ST_EqNat.
+
+        --- exists (tm_eq t1 t2').
+            apply ST_Eq2; try constructor; assumption.
+
+      -- destruct (IHHt2 eq_refl) as [Hval2 | [t2' Hstep2]].
+        + right.
+          exists (tm_eq t1' t2).
+          apply ST_Eq1.
+          exact Hstep1.
+        + right.
+          exists (tm_eq t1' t2).
+          apply ST_Eq1.
+          exact Hstep1.
 
   (* T_Eq *)
   - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
     destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
-    + inversion Hv1; subst.
-      inversion Hv2; subst.
-      right.
-      admit. admit. admit. admit. admit. admit. admit.
-    + right. exists (tm_eq t1 t2'). constructor; auto.
-    + right. exists (tm_eq t1' t2). constructor; auto.
+    + right. destruct (value_has_type_nat_is_const t1 Hv1 Ht1) as [n Ht1'].  
+      rewrite Ht1'.
+      destruct n.
+      -- (* t1 = 0 *)
+        exists t2. apply ST_If0Zero.
+      -- (* t1 = S n *)
+        exists t3. apply ST_If0NonZero.
+        
+    + right. destruct (value_has_type_nat_is_const t1 Hv1 Ht1) as [n Ht1'].  
+      rewrite Ht1'.
+      destruct n.
+      -- (* t1 = 0 *)
+        exists t2. apply ST_If0Zero.
+      -- (* t1 = S n *)
+        exists t3. apply ST_If0NonZero. 
+    + right.  exists <{ if0 t1' then t2 else t3 }>.
+      apply ST_If0.
+      assumption.
 
   (* T_If0 *)
   - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
-    + inversion Hv1; subst. admit.
-      destruct n.
-      * right. exists t2. constructor.
-      * right. exists t3. constructor.
-      * admit.
-      * admit.
-    + right. exists (tm_if0 t1' t2 t3). constructor; auto.
+    + right. eapply if_progress_value_condition; eauto.
+    + right. exists <{ if t1' then t2 else t3 }>.
+      apply ST_If.
+      assumption.
+  - right. assert (H1 := IHHt1 eq_refl). admit.
+
 
   (* T_If *)
   - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
     + inversion Hv1; subst.
       * right. exists t2. admit.
-      * right. exists t3. admit.
+      * right. exists t2. admit.
       * admit.
       * admit.      
-    + right. exists (tm_if t1' t2 t3). constructor; auto.
+    + right. exists (tm_if t1' t2 t1). admit.
 
   (* T_And *)
-  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
-    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+  - destruct IHHt as [Hv1 | [t1' Hs1]]; auto.
     + inversion Hv1; subst.
-      * right. exists t2. admit.
+      * right. exists t. admit.
       * right. exists tm_false. admit.
       * admit.
       * admit.
-    + right. exists (tm_and t1 t2'). constructor; auto.
-    + right. exists (tm_and t1' t2). constructor; auto.
-
-  (* T_Or *)
-  - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
-    destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
-    + inversion Hv1; subst.
-      * right. exists tm_true. admit.
-      * right. exists t2. admit.
-      * admit.
-      * admit.
-    + right. exists (tm_or t1 t2'). constructor; auto.
-    + right. exists (tm_or t1' t2). constructor; auto.
-
-  (* T_Not *)
-  - destruct IHHt as [Hv | [t' Hs]]; auto.
-    + inversion Hv; subst.
-      * right. exists tm_false. admit.
-      * right. exists tm_true. admit.
-      * admit.
-      * admit.
-    + right. exists (tm_not t'). constructor; auto.
+    + right. exists (tm_and t1 t1'). admit.
 Admitted.
 
 End STLCArith.

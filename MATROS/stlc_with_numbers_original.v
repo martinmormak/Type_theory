@@ -309,6 +309,8 @@ Inductive step : tm -> tm -> Prop :=
   | ST_AndFalse1 : forall t2,
       value t2 ->
       tm_and tm_false t2 --> tm_false
+  | ST_AndFalse : forall t2,
+    tm_and tm_false t2 --> tm_false
   | ST_And1 : forall t1 t1' t2,
       t1 --> t1' ->
       tm_and t1 t2 --> tm_and t1' t2
@@ -739,6 +741,27 @@ Proof.
   - exists t3. apply ST_IfFalse.
 Qed.
 
+Lemma bool_values : forall v,
+  value v ->
+  <{ empty |-- v \in Bool }> ->
+  v = tm_true \/ v = tm_false.
+Proof.
+  intros v Hv Ht.
+  inversion Hv; subst; try (solve [right; reflexivity] || solve [left; reflexivity]).
+  inversion Ht. inversion Ht.
+Qed.
+
+Lemma canonical_forms_fun : forall t T1 T2,
+  value t ->
+  <{ empty |-- t \in T2 -> T1 }> ->
+  exists x0 t12, t = <{ \ x0 : T2, t12 }>.
+Proof.
+  intros t T1 T2 Hv Ht.
+  destruct Hv; try (inversion Ht).  
+  exists x0, t. reflexivity.
+Qed.
+
+
 
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
@@ -758,8 +781,14 @@ Proof.
   - right.
     destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.
     destruct IHHt2 as [Hv2 | [t2' Hs2]]; auto.
+    + destruct (canonical_forms_fun t1 T1 T2 Hv1 Ht1) as [x0 [t12 Hfun]].
+      exists <{ [x0 := t2] t12 }>.
+      rewrite Hfun.  (* optional, just to match the left-hand side *)
+      apply ST_AppAbs.
+      apply Hv2.      (* t2 is a value *)
 
-    + admit.
+
+
 
     + exists (tm_app t1 t2').
       apply ST_App2; assumption.
@@ -888,20 +917,37 @@ Proof.
     + right. exists <{ if t1' then t2 else t3 }>.
       apply ST_If.
       assumption.
-  - right. admit.
+      
+  (* T_And *)    
+  - right. 
+    specialize (IHHt1 eq_refl).
+    destruct IHHt1 as [Hv1 | [t1' Hs1]].
+    + apply bool_values in Hv1 as [-> | ->].
+      -- exists t2. apply ST_AndTrue1.
+      -- exists tm_false. apply ST_AndFalse.
+      -- assumption. 
+    + exists (tm_and t1' t2).
+      apply ST_And1.
+      assumption.
 
 
   (* T_Or *)
-  - right. admit.
-
+  -  right. 
+  specialize (IHHt1 eq_refl).
+    destruct IHHt1 as [Hv1 | [t1' Hs1]].
+    + apply bool_values in Hv1 as [-> | ->].
+      -- exists tm_true. apply ST_OrTrue1.
+      -- exists t2. apply ST_OrFalse1.
+      -- assumption. 
+    + exists (tm_or t1' t2).
+      apply ST_Or1.
+      assumption.
+      
   (* T_Not *)
   - right. destruct (IHHt eq_refl) as [Hv | Hs].
-      --  (* Case: t1 is a value *)
-        inversion Hv; subst; try (inversion Ht); subst.
-        + (* t1 = tm_true *)
-          exists tm_false. apply ST_NotTrue.
-        + (* t1 = tm_false *)
-          exists tm_true. apply ST_NotFalse.
+      -- inversion Hv; subst; try (inversion Ht); subst.
+        + exists tm_false. apply ST_NotTrue.
+        + exists tm_true. apply ST_NotFalse.
       -- destruct Hs as [t1' Hs'].
          exists (tm_not t1'). 
          apply ST_Not.

@@ -715,8 +715,6 @@ Proof with eauto.
     + apply T_False.
 Qed.
 
-
-
 (** ----------------------------------------------- **)
 (** Úloha 7 ★ Dokážte nasledujúcu vetu. *)
 
@@ -761,19 +759,44 @@ Proof.
 
   (* T_Pred *)
   - destruct IHHt as [Hv | [t' Hs]]; auto.
-    + inversion Hv; subst. admit.
+    + inversion Hv; subst. inversion Ht.
       destruct n.
       * right. exists (tm_const 0). constructor.
       * right. exists (tm_const n). constructor.
       * inversion Ht.
       * inversion Ht. 
-    + inversion Ht; subst. admit. admit.
-      * admit.  
-      * right. admit.
-      * admit.
-      * admit.
-      * admit.
-      * admit. 
+    + inversion Ht; subst. inversion Ht. inversion Ht.
+      * exfalso.
+        simpl in H.
+        rewrite <- H0 in H.
+        discriminate.
+      * right. 
+        exists <{ pred t' }>.
+        apply ST_Pred.
+        exact Hs.
+
+      * destruct n.
+      --- (* n = 0 *)
+        right. exists 0. apply ST_PredZero.
+      --- (* n = S n0 *)
+        right. exists n. apply ST_PredNat.
+      * right. exists <{ pred t' }>.
+        apply ST_Pred.
+        assumption.
+      * right. exists <{ pred t' }>.
+        apply ST_Pred.
+        assumption.
+      * right. exists <{ pred t' }>.
+        apply ST_Pred.
+        assumption.
+      * right.
+        exists <{ pred t' }>.
+        apply ST_Pred.
+        assumption.
+      * right.
+        exists <{ pred t' }>.
+        apply ST_Pred.
+        assumption.
 
   (* T_Mult *)
   - destruct IHHt1 as [Hv1 | [t1' Hs1]]; auto.

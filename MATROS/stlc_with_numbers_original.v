@@ -754,7 +754,9 @@ Proof.
   (* T_Succ *)
   - destruct IHHt as [Hv | [t' Hs]]; auto.
     + inversion Hv; subst.
-      right. admit. admit. inversion Ht. inversion Ht. 
+      right. inversion Ht. inversion Ht. inversion Ht. inversion Ht. 
+      right. exists (tm_const (S n)). apply ST_SuccNat.
+      inversion Ht. inversion Ht.
     + right. exists (tm_succ t'). constructor; auto.
 
   (* T_Pred *)
